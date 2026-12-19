@@ -31,7 +31,7 @@ class BonusApplicationController extends Controller
         if ($user->role === 'class_rep') {
             $reviewQueue = (clone $applicationsQuery)
                 ->where('status', 'pending_first_tier')
-                ->whereHas('student', fn ($q) => $q->where('class_id', $user->class_id))
+                ->whereHas('student', fn($q) => $q->where('class_id', $user->class_id))
                 ->latest()
                 ->get();
         } elseif ($user->role === 'advisor') {
@@ -41,7 +41,7 @@ class BonusApplicationController extends Controller
 
             $reviewQueue = (clone $applicationsQuery)
                 ->where('status', 'pending_second_tier')
-                ->whereHas('student', fn ($q) => $q->whereIn('class_id', $classIds))
+                ->whereHas('student', fn($q) => $q->whereIn('class_id', $classIds))
                 ->latest()
                 ->get();
         } elseif ($user->role === 'admin') {
@@ -56,7 +56,7 @@ class BonusApplicationController extends Controller
         return Inertia::render('Dashboard', [
             'userRole' => $user->role,
             'term' => $term,
-            'categories' => DB::table('evaluation_categories')->where('type', 'bonus')->get(),
+            'categories' => DB::table('eval_categories')->where('type', 'bonus')->get(),
             'rules' => DB::table('scoring_rules')->where('is_active', true)->get(),
             'myApplications' => $myApplications,
             'reviewQueue' => $reviewQueue,

@@ -26,7 +26,7 @@ class ScoreCalculator
 
         $finalScore = $baseScore + $totalBonus - $totalDeduction;
 
-        DB::table('evaluation_summaries')->updateOrInsert(
+        DB::table('eval_summaries')->updateOrInsert(
             ['student_id' => $studentId, 'academic_term' => $term],
             [
                 'base_score' => $baseScore,
@@ -49,16 +49,16 @@ class ScoreCalculator
             return;
         }
 
-        $summaries = DB::table('evaluation_summaries')
-            ->join('users', 'users.id', '=', 'evaluation_summaries.student_id')
+        $summaries = DB::table('eval_summaries')
+            ->join('users', 'users.id', '=', 'eval_summaries.student_id')
             ->where('users.class_id', $classId)
-            ->where('evaluation_summaries.academic_term', $term)
-            ->orderByDesc('evaluation_summaries.final_score')
-            ->select('evaluation_summaries.id')
+            ->where('eval_summaries.academic_term', $term)
+            ->orderByDesc('eval_summaries.final_score')
+            ->select('eval_summaries.id')
             ->get();
 
         foreach ($summaries as $index => $row) {
-            DB::table('evaluation_summaries')
+            DB::table('eval_summaries')
                 ->where('id', $row->id)
                 ->update(['class_rank' => $index + 1]);
         }
