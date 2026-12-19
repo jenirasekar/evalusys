@@ -1,24 +1,579 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head } from '@inertiajs/react';
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Head, router, useForm, usePage } from "@inertiajs/react";
+import { useState } from "react";
 
-export default function Dashboard() {
+const STATUS_BADGE = {
+    approved: "bg-green-100 text-green-700",
+    rejected: "bg-red-100 text-red-700",
+    returned: "bg-yellow-100 text-yellow-700",
+    pending_first_tier: "bg-blue-100 text-blue-700",
+    pending_second_tier: "bg-indigo-100 text-indigo-700",
+};
+
+function ReviewCard({ app, userRole }) {
+    const [comment, setComment] = useState("");
+    const [approvedPoints, setApprovedPoints] = useState(app.requested_points);
+    const [submitting, setSubmitting] = useState(false);
+
+    const submitDecision = (decision) => {
+        const url =
+            userRole === "class_rep"
+                ? `/applications/${app.id}/first-tier`
+                : `/applications/${app.id}/second-tier`;
+
+        const payload =
+            userRole === "advisor"
+                ? { decision, comment, approved_points: approvedPoints }
+                : { decision, comment };
+
+        setSubmitting(true);
+        router.post(url, payload, {
+            preserveScroll: true,
+            onFinish: () => setSubmitting(false),
+        });
+    };
+
+    return (
+        <div className="border rounded-lg p-4 space-y-3 bg-white">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <p className="font-semibold text-gray-900">{app.title}</p>
+                    <p className="text-xs text-gray-500">
+                        {app.student?.name} ({app.student?.account_no}) ·{" "}
+                        {app.category?.name ?? "—"} · Requested:{" "}
+                        <strong>{app.requested_points} pts</strong>
+                    </p>
+                    {app.description && (
+                        <p className="text-sm text-gray-700 mt-1">
+                            {app.description}
+                        </p>
+                    )}
+                    {app.first_tier_comment && (
+                        <p className="text-xs text-indigo-700 mt-1">
+                            Class Rep note: {app.first_tier_comment}
+                        </p>
+                    )}
+                </div>
+                <div className="text-right">
+                    <span
+                        className={`px-2 py-1 text-xs rounded-full font-medium ${
+                            STATUS_BADGE[app.status] ??
+                            "bg-gray-100 text-gray-700"
+                        }`}
+                    >
+                        {app.status.replaceAll("_", " ")}
+                    </span>
+                    {app.attachments?.map((file) => (
+                        <a
+                            key={file.id}
+                            href={`/storage/${file.file_path}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block text-xs text-indigo-600 hover:underline mt-1"
+                        >
+                            View Proof: {file.original_name}
+                        </a>
+                    ))}
+                </div>
+            </div>
+
+            {(userRole === "class_rep" || userRole === "advisor") && (
+                <div className="flex flex-wrap items-end gap-3 pt-2 border-t">
+                    {userRole === "advisor" && (
+                        <div>
+                            <label className="block text-xs text-gray-600 mb-1">
+                                Approved Points
+                            </label>
+                            <input
+                                type="number"
+                                step="0.5"
+                                min="0"
+                                max="50"
+                                value={approvedPoints}
+                                onChange={(e) =>
+                                    setApprovedPoints(e.target.value)
+                                }
+                                className="w-28 rounded-md border-gray-300 text-sm"
+                            />
+                        </div>
+                    )}
+                    <div className="flex-1 min-w-[200px]">
+                        <label className="block text-xs text-gray-600 mb-1">
+                            Review Comment
+                        </label>
+                        <input
+                            type="text"
+                            value={comment}
+                            onChange={(e) => setComment(e.target.value)}
+                            placeholder="Reason or feedback..."
+                            className="w-full rounded-md border-gray-300 text-sm"
+                        />
+                    </div>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => submitDecision("approve")}
+                            className="px-3 py-1.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-xs font-medium rounded-md"
+                        >
+                            Approve
+                        </button>
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => submitDecision("return")}
+                            className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-600 disabled:opacity-50 text-white text-xs font-medium rounded-md"
+                        >
+                            Return
+                        </button>
+                        <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => submitDecision("reject")}
+                            className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-medium rounded-md"
+                        >
+                            Reject
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default function Dashboard({
+    userRole,
+    term,
+    categories = [],
+    rules = [],
+    myApplications = [],
+    reviewQueue = [],
+    summary = null,
+}) {
+    const { flash } = usePage().props;
+
+    const { data, setData, post, processing, errors, reset } = useForm({
+        category_id: categories[0]?.id ?? "",
+        rule_id: "",
+        title: "",
+        description: "",
+        requested_points: 2,
+        attachment: null,
+    });
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        post("/applications", {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => reset("title", "description", "attachment"),
+        });
+    };
+
+    const queueTitle =
+        userRole === "class_rep"
+            ? "First-Tier Review Queue (My Class)"
+            : userRole === "advisor"
+              ? "Second-Tier Review Queue (Assigned Classes)"
+              : "All Applications (Admin Overview)";
+
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    Dashboard
-                </h2>
+                <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold leading-tight text-gray-800">
+                        Comprehensive Evaluation Dashboard
+                    </h2>
+                    <span className="px-3 py-1 text-xs font-semibold uppercase rounded-full bg-indigo-100 text-indigo-700">
+                        {userRole.replaceAll("_", " ")} · {term}
+                    </span>
+                </div>
             }
         >
             <Head title="Dashboard" />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow-sm sm:rounded-lg">
-                        <div className="p-6 text-gray-900">
-                            You're logged in!
+            <div className="py-8">
+                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
+                    {flash?.success && (
+                        <div className="p-4 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm">
+                            {flash.success}
                         </div>
-                    </div>
+                    )}
+
+                    {/* STUDENT & CLASS REP: Score Summary + Submit Form + My Applications */}
+                    {(userRole === "student" || userRole === "class_rep") && (
+                        <>
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                                <div className="bg-white p-4 rounded-lg shadow-sm border">
+                                    <p className="text-xs text-gray-500">
+                                        Base Score
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-800">
+                                        {Number(
+                                            summary?.base_score ?? 0,
+                                        ).toFixed(2)}
+                                    </p>
+                                </div>
+                                <div className="bg-white p-4 rounded-lg shadow-sm border">
+                                    <p className="text-xs text-gray-500">
+                                        Approved Bonus
+                                    </p>
+                                    <p className="text-2xl font-bold text-green-600">
+                                        +
+                                        {Number(
+                                            summary?.total_bonus ?? 0,
+                                        ).toFixed(2)}
+                                    </p>
+                                </div>
+                                <div className="bg-white p-4 rounded-lg shadow-sm border">
+                                    <p className="text-xs text-gray-500">
+                                        Deductions
+                                    </p>
+                                    <p className="text-2xl font-bold text-red-600">
+                                        -
+                                        {Number(
+                                            summary?.total_deduction ?? 0,
+                                        ).toFixed(2)}
+                                    </p>
+                                </div>
+                                <div className="bg-white p-4 rounded-lg shadow-sm border">
+                                    <p className="text-xs text-gray-500">
+                                        Final Score
+                                    </p>
+                                    <p className="text-2xl font-bold text-indigo-600">
+                                        {Number(
+                                            summary?.final_score ?? 0,
+                                        ).toFixed(2)}
+                                    </p>
+                                </div>
+                                <div className="bg-white p-4 rounded-lg shadow-sm border">
+                                    <p className="text-xs text-gray-500">
+                                        Class Rank
+                                    </p>
+                                    <p className="text-2xl font-bold text-gray-800">
+                                        #{summary?.class_rank ?? "—"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="bg-white p-6 rounded-lg shadow-sm border">
+                                <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                                    Submit Bonus Application
+                                </h3>
+                                <form
+                                    onSubmit={handleSubmit}
+                                    className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                                >
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Category
+                                        </label>
+                                        <select
+                                            value={data.category_id}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "category_id",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                                            required
+                                        >
+                                            {categories.map((cat) => (
+                                                <option
+                                                    key={cat.id}
+                                                    value={cat.id}
+                                                >
+                                                    {cat.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {errors.category_id && (
+                                            <p className="text-xs text-red-600 mt-1">
+                                                {errors.category_id}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Scoring Rule (optional)
+                                        </label>
+                                        <select
+                                            value={data.rule_id}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "rule_id",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                                        >
+                                            <option value="">
+                                                — Custom / None —
+                                            </option>
+                                            {rules.map((rule) => (
+                                                <option
+                                                    key={rule.id}
+                                                    value={rule.id}
+                                                >
+                                                    {rule.title} (Default:{" "}
+                                                    {rule.default_points} pts)
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Title
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={data.title}
+                                            onChange={(e) =>
+                                                setData("title", e.target.value)
+                                            }
+                                            placeholder="e.g. 1st Place Hackathon"
+                                            className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                                            required
+                                        />
+                                        {errors.title && (
+                                            <p className="text-xs text-red-600 mt-1">
+                                                {errors.title}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Requested Points
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.5"
+                                            min="0.5"
+                                            max="50"
+                                            value={data.requested_points}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "requested_points",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                                            required
+                                        />
+                                        {errors.requested_points && (
+                                            <p className="text-xs text-red-600 mt-1">
+                                                {errors.requested_points}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Description
+                                        </label>
+                                        <textarea
+                                            rows={2}
+                                            value={data.description}
+                                            onChange={(e) =>
+                                                setData(
+                                                    "description",
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Briefly describe your achievement..."
+                                            className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                                        />
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Supporting Attachment (max 5MB)
+                                        </label>
+                                        <input
+                                            type="file"
+                                            onChange={(e) =>
+                                                setData(
+                                                    "attachment",
+                                                    e.target.files[0],
+                                                )
+                                            }
+                                            className="block w-full text-sm text-gray-600"
+                                        />
+                                        {errors.attachment && (
+                                            <p className="text-xs text-red-600 mt-1">
+                                                {errors.attachment}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="md:col-span-2">
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-md"
+                                        >
+                                            {processing
+                                                ? "Submitting..."
+                                                : "Submit Application"}
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div className="bg-white p-6 rounded-lg shadow-sm border">
+                                <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                                    My Applications
+                                </h3>
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                        <thead className="bg-gray-50">
+                                            <tr>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Title
+                                                </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Category
+                                                </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Points (Req / App)
+                                                </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Status
+                                                </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Comments
+                                                </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Proof
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200">
+                                            {myApplications.length === 0 ? (
+                                                <tr>
+                                                    <td
+                                                        colSpan={6}
+                                                        className="px-4 py-4 text-center text-gray-500"
+                                                    >
+                                                        No applications
+                                                        submitted yet.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                myApplications.map((app) => (
+                                                    <tr key={app.id}>
+                                                        <td className="px-4 py-3 font-medium text-gray-900">
+                                                            {app.title}
+                                                        </td>
+                                                        <td className="px-4 py-3 text-gray-600">
+                                                            {app.category
+                                                                ?.name ?? "—"}
+                                                        </td>
+                                                        <td className="px-4 py-3 text-gray-700">
+                                                            {
+                                                                app.requested_points
+                                                            }{" "}
+                                                            /{" "}
+                                                            {app.approved_points ??
+                                                                "—"}
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <span
+                                                                className={`px-2 py-1 text-xs rounded-full font-medium ${
+                                                                    STATUS_BADGE[
+                                                                        app
+                                                                            .status
+                                                                    ] ??
+                                                                    "bg-gray-100 text-gray-700"
+                                                                }`}
+                                                            >
+                                                                {app.status.replaceAll(
+                                                                    "_",
+                                                                    " ",
+                                                                )}
+                                                            </span>
+                                                        </td>
+                                                        <td className="px-4 py-3 text-xs text-gray-600 space-y-1">
+                                                            {app.first_tier_comment && (
+                                                                <div>
+                                                                    <strong>
+                                                                        Rep:
+                                                                    </strong>{" "}
+                                                                    {
+                                                                        app.first_tier_comment
+                                                                    }
+                                                                </div>
+                                                            )}
+                                                            {app.second_tier_comment && (
+                                                                <div>
+                                                                    <strong>
+                                                                        Advisor:
+                                                                    </strong>{" "}
+                                                                    {
+                                                                        app.second_tier_comment
+                                                                    }
+                                                                </div>
+                                                            )}
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            {app.attachments?.map(
+                                                                (file) => (
+                                                                    <a
+                                                                        key={
+                                                                            file.id
+                                                                        }
+                                                                        href={`/storage/${file.file_path}`}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                        className="text-indigo-600 hover:underline text-xs block"
+                                                                    >
+                                                                        {
+                                                                            file.original_name
+                                                                        }
+                                                                    </a>
+                                                                ),
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {/* CLASS REP, ADVISOR & ADMIN: Review Queue / Global Overview */}
+                    {(userRole === "class_rep" ||
+                        userRole === "advisor" ||
+                        userRole === "admin") && (
+                        <div className="bg-white p-6 rounded-lg shadow-sm border">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">
+                                {queueTitle}
+                            </h3>
+                            <div className="space-y-4">
+                                {reviewQueue.length === 0 ? (
+                                    <p className="text-sm text-gray-500">
+                                        No applications awaiting review right
+                                        now.
+                                    </p>
+                                ) : (
+                                    reviewQueue.map((app) => (
+                                        <ReviewCard
+                                            key={app.id}
+                                            app={app}
+                                            userRole={userRole}
+                                        />
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </AuthenticatedLayout>
