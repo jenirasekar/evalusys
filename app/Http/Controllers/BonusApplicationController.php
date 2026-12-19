@@ -48,7 +48,7 @@ class BonusApplicationController extends Controller
             $reviewQueue = (clone $applicationsQuery)->latest()->get();
         }
 
-        $summary = DB::table('evaluation_summaries')
+        $summary = DB::table('eval_summaries')
             ->where('student_id', $user->id)
             ->where('academic_term', $term)
             ->first();
@@ -70,7 +70,7 @@ class BonusApplicationController extends Controller
         abort_unless(in_array($user->role, ['student', 'class_rep']), 403);
 
         $data = $request->validate([
-            'category_id' => 'required|exists:evaluation_categories,id',
+            'category_id' => 'required|exists:eval_categories,id',
             'rule_id' => 'nullable|exists:scoring_rules,id',
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
