@@ -1,0 +1,207 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Inertia\Inertia;
+
+class AdminController extends Controller
+{
+    private function ensureAdmin(Request $request): void
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+    }
+
+    public function index(Request $request)
+    {
+        $this->ensureAdmin($request);
+
+        return Inertia::render('Admin/Index', [
+            'majors' => DB::table('majors')->orderBy('code')->get(),
+            'classes' => DB::table('classes')
+                ->join('majors', 'majors.id', '=', 'classes.major_id')
+                ->select('classes.*', 'majors.name as major_name', 'majors.code as major_code')
+                ->orderBy('classes.name')
+                ->get(),
+            'users' => DB::table('users')
+                ->leftJoin('classes', 'classes.id', '=', 'users.class_id')
+                ->select('users.id', 'users.account_no', 'users.name', 'users.email', 'users.role', 'users.class_id', 'users.is_active', 'classes.name as class_name')
+                ->orderBy('users.role')
+                ->orderBy('users.name')
+                ->get(),
+            'advisorAssignments' => DB::table('advisor_classes')
+                ->join('users', 'users.id', '=', 'advisor_classes.advisor_id')
+                ->join('classes', 'classes.id', '=', 'advisor_classes.class_id')
+                ->select('advisor_classes.id', 'users.name as advisor_name', 'classes.name as class_name')
+                ->orderBy('users.name')
+                ->get(),
+            'categories' => DB::table('eval_categories')->orderBy('type')->orderBy('name')->get(),
+            'rules' => DB::table('scoring_rules')
+                ->join('eval_categories', 'eval_categories.id', '=', 'scoring_rules.category_id')
+                ->select('scoring_rules.*', 'eval_categories.name as category_name')
+                ->orderBy('eval_categories.name')
+                ->orderBy('scoring_rules.title')
+                ->get(),
+        ]);
+    }
+
+    public function storeMajor(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'code' => 'required|string|max:30|unique:majors,code',
+            'name' => 'required|string|max:255',
+        ]);
+
+        DB::table('majors')->insert([
+            'code' => strtoupper($data['code']),
+            'name' => $data['name'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Major added.');
+    }
+
+    public function storeClass(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'major_id' => 'required|exists:majors,id',
+            'name' => 'required|string|max:255',
+            'grade_year' => 'required|integer|min:2000|max:2100',
+        ]);
+
+        DB::table('classes')->insert([
+            'major_id' => $data['major_id'],
+            'name' => $data['name'],
+            'grade_year' => $data['grade_year'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Class added.');
+    }
+
+    public function storeUser(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'account_no' => 'required|string|max:50|unique:users,account_no',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6',
+            'role' => 'required|in:student,class_rep,advisor,admin',
+            'class_id' => 'nullable|exists:classes,id',
+        ]);
+
+        DB::table('users')->insert([
+            'account_no' => $data['account_no'],
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => $data['role'],
+            'class_id' => in_array($data['role'], ['student', 'class_rep']) ? ($data['class_id'] ?? null) : null,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'User account created.');
+    }
+
+    public function toggleUser(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        if ($request->user()->id === $id) {
+            return back()->with('success', 'You cannot deactivate your own admin account.');
+        }
+
+        $current = DB::table('users')->where('id', $id)->value('is_active');
+        if ($current !== null) {
+            DB::table('users')->where('id', $id)->update([
+                'is_active' => ! $current,
+                'updated_at' => now(),
+            ]);
+        }
+
+        return back()->with('success', 'User status updated.');
+    }
+
+    public function assignAdvisor(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'advisor_id' => 'required|exists:users,id',
+            'class_id' => 'required|exists:classes,id',
+        ]);
+
+        $isAdvisor = DB::table('users')->where('id', $data['advisor_id'])->where('role', 'advisor')->exists();
+        abort_unless($isAdvisor, 422, 'Selected user must have the advisor role.');
+
+        DB::table('advisor_classes')->updateOrInsert(
+            ['advisor_id' => $data['advisor_id'], 'class_id' => $data['class_id']],
+            ['updated_at' => now(), 'created_at' => now()]
+        );
+
+        return back()->with('success', 'Advisor assigned to class.');
+    }
+
+    public function removeAdvisorAssignment(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        DB::table('advisor_classes')->where('id', $id)->delete();
+
+        return back()->with('success', 'Assignment removed.');
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'type' => 'required|in:base,bonus,deduction',
+            'weight_percent' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:200',
+        ]);
+
+        DB::table('eval_categories')->insert([
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'weight_percent' => $data['weight_percent'],
+            'max_points' => $data['max_points'] ?? null,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Evaluation category created.');
+    }
+
+    public function storeRule(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'category_id' => 'required|exists:eval_categories,id',
+            'title' => 'required|string|max:255',
+            'default_points' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:100',
+            'description' => 'nullable|string',
+        ]);
+
+        DB::table('scoring_rules')->insert([
+            'category_id' => $data['category_id'],
+            'title' => $data['title'],
+            'default_points' => $data['default_points'],
+            'max_points' => $data['max_points'] ?? null,
+            'description' => $data['description'] ?? null,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Scoring rule created.');
+    }
+}

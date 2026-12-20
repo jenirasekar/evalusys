@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BonusApplicationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
@@ -19,6 +20,19 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Admin Management Routes
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', [AdminController::class, 'index'])->name('index');
+        Route::post('/majors', [AdminController::class, 'storeMajor'])->name('majors.store');
+        Route::post('/classes', [AdminController::class, 'storeClass'])->name('classes.store');
+        Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+        Route::post('/users/{id}/toggle', [AdminController::class, 'toggleUser'])->name('users.toggle');
+        Route::post('/advisor-classes', [AdminController::class, 'assignAdvisor'])->name('advisor-classes.store');
+        Route::delete('/advisor-classes/{id}', [AdminController::class, 'removeAdvisorAssignment'])->name('advisor-classes.destroy');
+        Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+        Route::post('/rules', [AdminController::class, 'storeRule'])->name('rules.store');
+    });
 
     // Bonus Application Routes
     Route::get('/dashboard', [BonusApplicationController::class, 'index'])->name('dashboard');

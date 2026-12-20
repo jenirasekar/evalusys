@@ -10,6 +10,13 @@ const STATUS_BADGE = {
     pending_second_tier: "bg-indigo-100 text-indigo-700",
 };
 
+const ROLE_BADGE = {
+    admin: "bg-purple-100 text-purple-700",
+    advisor: "bg-blue-100 text-blue-700",
+    class_rep: "bg-green-100 text-green-700",
+    student: "bg-gray-100 text-gray-700",
+};
+
 function ReviewCard({ app, userRole }) {
     const [comment, setComment] = useState("");
     const [approvedPoints, setApprovedPoints] = useState(app.requested_points);
@@ -335,9 +342,18 @@ export default function Dashboard({
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
                         Comprehensive Evaluation Dashboard
                     </h2>
-                    <span className="px-3 py-1 text-xs font-semibold uppercase rounded-full bg-indigo-100 text-indigo-700">
-                        {userRole.replaceAll("_", " ")} · {term}
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span
+                            className={`px-3 py-1 text-xs font-semibold uppercase rounded-full ${
+                                ROLE_BADGE[userRole] ??
+                                "bg-gray-100 text-gray-700"
+                            }`}
+                        >
+                            {userRole.replaceAll("_", " ")}
+                        </span>
+
+                        <span className="text-xs text-gray-500">{term}</span>
+                    </div>
                 </div>
             }
         >
