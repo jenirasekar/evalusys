@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BonusApplicationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ScoreRecordController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -41,6 +42,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/applications/{application}/second-tier', [BonusApplicationController::class, 'secondTierReview'])->name('applications.second-tier');
 
     Route::post('/applications/{application}/resubmit', [BonusApplicationController::class, 'resubmit'])->name('applications.resubmit');
+
+    // Base Score & Deduction Entry Routes
+    Route::get('/scores', [ScoreRecordController::class, 'index'])->name('scores.index');
+    Route::post('/scores/base', [ScoreRecordController::class, 'storeBaseScore'])->name('scores.base.store');
+    Route::post('/scores/deductions', [ScoreRecordController::class, 'storeDeduction'])->name('scores.deductions.store');
 });
 
 require __DIR__ . '/auth.php';

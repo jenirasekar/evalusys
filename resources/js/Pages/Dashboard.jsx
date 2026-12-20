@@ -1,5 +1,5 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head, router, useForm, usePage } from "@inertiajs/react";
+import { Head, router, useForm, usePage, Link } from "@inertiajs/react";
 import { useState } from "react";
 
 const STATUS_BADGE = {
@@ -343,13 +343,17 @@ export default function Dashboard({
                         Comprehensive Evaluation Dashboard
                     </h2>
                     <div className="flex items-center gap-2">
-                        <span
-                            className={`px-3 py-1 text-xs font-semibold uppercase rounded-full ${
-                                ROLE_BADGE[userRole] ??
-                                "bg-gray-100 text-gray-700"
-                            }`}
-                        >
-                            {userRole.replaceAll("_", " ")}
+                        {(userRole === "advisor" || userRole === "admin") && (
+                            <Link
+                                href="/scores"
+                                className="px-3 py-1 text-xs font-semibold rounded-md bg-blue-600 hover:bg-blue-700 text-white"
+                            >
+                                Base Scores &amp; Deductions
+                            </Link>
+                        )}
+
+                        <span className="px-3 py-1 text-xs font-semibold uppercase rounded-full bg-indigo-100 text-indigo-700">
+                            {userRole.replaceAll("_", " ")} · {term}
                         </span>
 
                         <span className="text-xs text-gray-500">{term}</span>
