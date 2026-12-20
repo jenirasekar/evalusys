@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\BonusApplicationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ScoreRecordController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -47,6 +48,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/scores', [ScoreRecordController::class, 'index'])->name('scores.index');
     Route::post('/scores/base', [ScoreRecordController::class, 'storeBaseScore'])->name('scores.base.store');
     Route::post('/scores/deductions', [ScoreRecordController::class, 'storeDeduction'])->name('scores.deductions.store');
+
+    // Rankings & Excel Export Routes
+    Route::get('/rankings', [RankingController::class, 'index'])->name('rankings.index');
+    Route::post('/rankings/recalculate', [RankingController::class, 'recalculate'])->name('rankings.recalculate');
+    Route::get('/rankings/export', [RankingController::class, 'exportClass'])->name('rankings.export');
+    Route::get('/rankings/export/student/{studentId}', [RankingController::class, 'exportStudent'])->name('rankings.export.student');
 });
 
 require __DIR__ . '/auth.php';

@@ -63,4 +63,22 @@ class ScoreCalculator
                 ->update(['class_rank' => $index + 1]);
         }
     }
+
+    public static function recalculateAll(
+        string $term,
+        ?array $classIds = null
+    ): void {
+        $query = DB::table('users')
+            ->whereIn('role', ['student', 'class_rep']);
+
+        if ($classIds !== null) {
+            $query->whereIn('class_id', $classIds);
+        }
+
+        $studentIds = $query->pluck('id');
+
+        foreach ($studentIds as $studentId) {
+            self::recalculate((int) $studentId, $term);
+        }
+    }
 }

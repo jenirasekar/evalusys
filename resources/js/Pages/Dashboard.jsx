@@ -358,6 +358,13 @@ export default function Dashboard({
 
                         <span className="text-xs text-gray-500">{term}</span>
                     </div>
+
+                    <Link
+                        href="/rankings"
+                        className="px-3 py-1 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                        Rankings
+                    </Link>
                 </div>
             }
         >
