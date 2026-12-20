@@ -169,4 +169,51 @@ class BonusApplicationController extends Controller
 
         return back()->with('success', 'Second-tier review recorded.');
     }
+
+    public function resubmit(Request $request, BonusApplication $application)
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['student', 'class_rep']), 403);
+        abort_unless($application->student_id === $user->id, 403);
+        abort_unless($application->status === 'returned', 422, 'Only returned applications can be resubmitted.');
+
+        $data = $request->validate([
+            'category_id' => 'required|exists:eval_categories,id',
+            'rule_id' => 'nullable|exists:scoring_rules,id',
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'requested_points' => 'required|numeric|min:0.5|max:50',
+            'attachment' => 'nullable|file|max:5120',
+        ]);
+
+        $application->update([
+            'category_id' => $data['category_id'],
+            'rule_id' => $data['rule_id'] ?? null,
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'requested_points' => $data['requested_points'],
+            'approved_points' => null,
+            'status' => 'pending_first_tier',
+            'first_tier_reviewer_id' => null,
+            'first_tier_comment' => null,
+            'first_tier_reviewed_at' => null,
+            'second_tier_reviewer_id' => null,
+            'second_tier_comment' => null,
+            'second_tier_reviewed_at' => null,
+        ]);
+
+        if ($request->hasFile('attachment')) {
+            $file = $request->file('attachment');
+            $path = $file->store('proofs', 'public');
+            ApplicationAttachment::create([
+                'application_id' => $application->id,
+                'file_path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getClientMimeType(),
+                'file_size' => $file->getSize(),
+            ]);
+        }
+
+        return back()->with('success', 'Application updated and resubmitted for first-tier review.');
+    }
 }

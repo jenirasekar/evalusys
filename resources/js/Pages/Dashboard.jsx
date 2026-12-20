@@ -141,6 +141,156 @@ function ReviewCard({ app, userRole }) {
     );
 }
 
+function ResubmitForm({ app, categories, rules, onCancel }) {
+    const { data, setData, post, processing, errors } = useForm({
+        category_id: app.category_id ?? categories[0]?.id ?? "",
+        rule_id: app.rule_id ?? "",
+        title: app.title ?? "",
+        description: app.description ?? "",
+        requested_points: app.requested_points ?? 2,
+        attachment: null,
+    });
+
+    const handleResubmit = (e) => {
+        e.preventDefault();
+        post(`/applications/${app.id}/resubmit`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => onCancel(),
+        });
+    };
+
+    return (
+        <form
+            onSubmit={handleResubmit}
+            className="bg-yellow-50/70 border border-yellow-200 rounded-lg p-4 space-y-3"
+        >
+            <div className="flex items-center justify-between">
+                <p className="text-sm font-semibold text-yellow-900">
+                    Edit &amp; Resubmit: {app.title}
+                </p>
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    className="text-xs text-gray-600 hover:text-gray-900"
+                >
+                    Cancel
+                </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Category
+                    </label>
+                    <select
+                        value={data.category_id}
+                        onChange={(e) => setData("category_id", e.target.value)}
+                        className="w-full rounded-md border-gray-300 text-sm"
+                        required
+                    >
+                        {categories.map((cat) => (
+                            <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Scoring Rule (optional)
+                    </label>
+                    <select
+                        value={data.rule_id}
+                        onChange={(e) => setData("rule_id", e.target.value)}
+                        className="w-full rounded-md border-gray-300 text-sm"
+                    >
+                        <option value="">— Custom / None —</option>
+                        {rules.map((rule) => (
+                            <option key={rule.id} value={rule.id}>
+                                {rule.title} (Default: {rule.default_points}{" "}
+                                pts)
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Title
+                    </label>
+                    <input
+                        type="text"
+                        value={data.title}
+                        onChange={(e) => setData("title", e.target.value)}
+                        className="w-full rounded-md border-gray-300 text-sm"
+                        required
+                    />
+                    {errors.title && (
+                        <p className="text-xs text-red-600 mt-1">
+                            {errors.title}
+                        </p>
+                    )}
+                </div>
+
+                <div>
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Requested Points
+                    </label>
+                    <input
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        max="50"
+                        value={data.requested_points}
+                        onChange={(e) =>
+                            setData("requested_points", e.target.value)
+                        }
+                        className="w-full rounded-md border-gray-300 text-sm"
+                        required
+                    />
+                </div>
+
+                <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Description
+                    </label>
+                    <textarea
+                        rows={2}
+                        value={data.description}
+                        onChange={(e) => setData("description", e.target.value)}
+                        className="w-full rounded-md border-gray-300 text-sm"
+                    />
+                </div>
+
+                <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Add Updated Attachment (optional, max 5MB)
+                    </label>
+                    <input
+                        type="file"
+                        onChange={(e) =>
+                            setData("attachment", e.target.files[0])
+                        }
+                        className="block w-full text-sm text-gray-600"
+                    />
+                </div>
+            </div>
+
+            <div className="flex gap-2">
+                <button
+                    type="submit"
+                    disabled={processing}
+                    className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium rounded-md"
+                >
+                    {processing ? "Resubmitting..." : "Resubmit for Review"}
+                </button>
+            </div>
+        </form>
+    );
+}
+
 export default function Dashboard({
     userRole,
     term,
@@ -151,6 +301,7 @@ export default function Dashboard({
     summary = null,
 }) {
     const { flash } = usePage().props;
+    const [editingApp, setEditingApp] = useState(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         category_id: categories[0]?.id ?? "",
@@ -450,17 +601,37 @@ export default function Dashboard({
                                                 <th className="px-4 py-2 text-left font-medium text-gray-600">
                                                     Proof
                                                 </th>
+                                                <th className="px-4 py-2 text-left font-medium text-gray-600">
+                                                    Action
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-200">
                                             {myApplications.length === 0 ? (
                                                 <tr>
                                                     <td
-                                                        colSpan={6}
+                                                        colSpan={7}
                                                         className="px-4 py-4 text-center text-gray-500"
                                                     >
                                                         No applications
                                                         submitted yet.
+                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        {app.status ===
+                                                            "returned" && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setEditingApp(
+                                                                        app,
+                                                                    )
+                                                                }
+                                                                className="px-2.5 py-1 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-medium rounded-md"
+                                                            >
+                                                                Edit &amp;
+                                                                Resubmit
+                                                            </button>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ) : (
@@ -538,12 +709,39 @@ export default function Dashboard({
                                                                 ),
                                                             )}
                                                         </td>
+                                                        <td className="px-4 py-3">
+                                                            {app.status ===
+                                                                "returned" && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setEditingApp(
+                                                                            app,
+                                                                        )
+                                                                    }
+                                                                    className="px-2.5 py-1 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-medium rounded-md"
+                                                                >
+                                                                    Edit &amp;
+                                                                    Resubmit
+                                                                </button>
+                                                            )}
+                                                        </td>
                                                     </tr>
                                                 ))
                                             )}
                                         </tbody>
                                     </table>
                                 </div>
+                                {editingApp && (
+                                    <div className="mt-4">
+                                        <ResubmitForm
+                                            app={editingApp}
+                                            categories={categories}
+                                            rules={rules}
+                                            onCancel={() => setEditingApp(null)}
+                                        />
+                                    </div>
+                                )}
                             </div>
                         </>
                     )}

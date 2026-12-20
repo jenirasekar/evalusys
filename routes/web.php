@@ -25,6 +25,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/applications', [BonusApplicationController::class, 'store'])->name('applications.store');
     Route::post('/applications/{application}/first-tier', [BonusApplicationController::class, 'firstTierReview'])->name('applications.first-tier');
     Route::post('/applications/{application}/second-tier', [BonusApplicationController::class, 'secondTierReview'])->name('applications.second-tier');
+
+    Route::post('/applications/{application}/resubmit', [BonusApplicationController::class, 'resubmit'])->name('applications.resubmit');
 });
 
 require __DIR__ . '/auth.php';
