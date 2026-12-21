@@ -76,7 +76,12 @@ class RankingController extends Controller
             403
         );
 
-        $classIds = null;
+        $classIds = $user->role === 'advisor'
+            ? DB::table('advisor_classes')
+            ->where('advisor_id', $user->id)
+            ->pluck('class_id')
+            ->all()
+            : null;
 
         ScoreCalculator::recalculateAll('2026-2027-1', $classIds);
 
@@ -140,6 +145,13 @@ class RankingController extends Controller
             ->where('users.id', $studentId)
             ->select('users.*', 'classes.name as class_name')
             ->firstOrFail();
+
+        if ($user->role === 'advisor') {
+            $assigned = DB::table('advisor_classes')
+                ->where('advisor_id', $user->id)
+                ->pluck('class_id');
+            abort_unless($assigned->contains($student->class_id), 403);
+        }
 
         $summary = DB::table('eval_summaries')
             ->where('student_id', $studentId)
