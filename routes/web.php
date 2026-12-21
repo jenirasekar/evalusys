@@ -27,13 +27,22 @@ Route::middleware('auth')->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('index');
         Route::post('/majors', [AdminController::class, 'storeMajor'])->name('majors.store');
+        Route::put('/majors/{id}', [AdminController::class, 'updateMajor'])->name('majors.update');
+        Route::delete('/majors/{id}', [AdminController::class, 'deleteMajor'])->name('majors.destroy');
         Route::post('/classes', [AdminController::class, 'storeClass'])->name('classes.store');
+        Route::put('/classes/{id}', [AdminController::class, 'updateClass'])->name('classes.update');
+        Route::delete('/classes/{id}', [AdminController::class, 'deleteClass'])->name('classes.destroy');
+
         Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::post('/users/{id}/toggle', [AdminController::class, 'toggleUser'])->name('users.toggle');
         Route::post('/advisor-classes', [AdminController::class, 'assignAdvisor'])->name('advisor-classes.store');
         Route::delete('/advisor-classes/{id}', [AdminController::class, 'removeAdvisorAssignment'])->name('advisor-classes.destroy');
         Route::post('/categories', [AdminController::class, 'storeCategory'])->name('categories.store');
+        Route::put('/categories/{id}', [AdminController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('/categories/{id}', [AdminController::class, 'deleteCategory'])->name('categories.destroy');
         Route::post('/rules', [AdminController::class, 'storeRule'])->name('rules.store');
+        Route::put('/rules/{id}', [AdminController::class, 'updateRule'])->name('rules.update');
+        Route::delete('/rules/{id}', [AdminController::class, 'deleteRule'])->name('rules.destroy');
     });
 
     // Bonus Application Routes

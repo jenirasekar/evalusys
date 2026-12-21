@@ -47,6 +47,7 @@ class AdminController extends Controller
         ]);
     }
 
+    // --- Majors ---
     public function storeMajor(Request $request)
     {
         $this->ensureAdmin($request);
@@ -65,6 +66,36 @@ class AdminController extends Controller
         return back()->with('success', 'Major added.');
     }
 
+
+    public function updateMajor(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'code' => "required|string|max:30|unique:majors,code,{$id}",
+            'name' => 'required|string|max:255',
+        ]);
+
+        DB::table('majors')->where('id', $id)->update([
+            'code' => strtoupper($data['code']),
+            'name' => $data['name'],
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Major updated.');
+    }
+
+    public function deleteMajor(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        if (DB::table('classes')->where('major_id', $id)->exists()) {
+            return back()->with('error', 'Cannot delete a major that still has classes.');
+        }
+
+        DB::table('majors')->where('id', $id)->delete();
+        return back()->with('success', 'Major deleted.');
+    }
+
+    // --- Classes ---
     public function storeClass(Request $request)
     {
         $this->ensureAdmin($request);
@@ -83,6 +114,152 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', 'Class added.');
+    }
+
+    public function updateClass(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'major_id' => 'required|exists:majors,id',
+            'name' => 'required|string|max:255',
+            'grade_year' => 'required|integer|min:2000|max:2100',
+        ]);
+
+        DB::table('classes')->where('id', $id)->update([
+            'major_id' => $data['major_id'],
+            'name' => $data['name'],
+            'grade_year' => $data['grade_year'],
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Class updated.');
+    }
+
+    public function deleteClass(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        if (DB::table('users')->where('class_id', $id)->exists()) {
+            return back()->with('error', 'Cannot delete a class that still has assigned students.');
+        }
+
+        DB::table('advisor_classes')->where('class_id', $id)->delete();
+        DB::table('classes')->where('id', $id)->delete();
+        return back()->with('success', 'Class deleted.');
+    }
+
+    // --- Evaluation Categories ---
+    public function storeCategory(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'type' => 'required|in:base,bonus,deduction',
+            'weight_percent' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:200',
+        ]);
+
+        DB::table('eval_categories')->insert([
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'weight_percent' => $data['weight_percent'],
+            'max_points' => $data['max_points'] ?? null,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Evaluation category created.');
+    }
+
+    public function updateCategory(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'type' => 'required|in:base,bonus,deduction',
+            'weight_percent' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:200',
+        ]);
+
+        DB::table('eval_categories')->where('id', $id)->update([
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'weight_percent' => $data['weight_percent'],
+            'max_points' => $data['max_points'] ?? null,
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Evaluation category updated.');
+    }
+
+    public function deleteCategory(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        $inUse = DB::table('bonus_applications')->where('category_id', $id)->exists()
+            || DB::table('disciplinary_deductions')->where('category_id', $id)->exists();
+
+        if ($inUse) {
+            return back()->with('error', 'Cannot delete a category referenced by applications or deductions.');
+        }
+
+        DB::table('eval_categories')->where('id', $id)->delete();
+        return back()->with('success', 'Evaluation category deleted.');
+    }
+
+    // --- Scoring Rules ---
+    public function storeRule(Request $request)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'category_id' => 'required|exists:eval_categories,id',
+            'title' => 'required|string|max:255',
+            'default_points' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:100',
+            'description' => 'nullable|string',
+        ]);
+
+        DB::table('scoring_rules')->insert([
+            'category_id' => $data['category_id'],
+            'title' => $data['title'],
+            'default_points' => $data['default_points'],
+            'max_points' => $data['max_points'] ?? null,
+            'description' => $data['description'] ?? null,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Scoring rule created.');
+    }
+
+    public function updateRule(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        $data = $request->validate([
+            'category_id' => 'required|exists:eval_categories,id',
+            'title' => 'required|string|max:255',
+            'default_points' => 'required|numeric|min:0|max:100',
+            'max_points' => 'nullable|numeric|min:0|max:100',
+            'description' => 'nullable|string',
+        ]);
+
+        DB::table('scoring_rules')->where('id', $id)->update([
+            'category_id' => $data['category_id'],
+            'title' => $data['title'],
+            'default_points' => $data['default_points'],
+            'max_points' => $data['max_points'] ?? null,
+            'description' => $data['description'] ?? null,
+            'updated_at' => now(),
+        ]);
+
+        return back()->with('success', 'Scoring rule updated.');
+    }
+
+    public function deleteRule(Request $request, int $id)
+    {
+        $this->ensureAdmin($request);
+        DB::table('scoring_rules')->where('id', $id)->delete();
+        return back()->with('success', 'Scoring rule deleted.');
     }
 
     public function storeUser(Request $request)
@@ -155,53 +332,5 @@ class AdminController extends Controller
         DB::table('advisor_classes')->where('id', $id)->delete();
 
         return back()->with('success', 'Assignment removed.');
-    }
-
-    public function storeCategory(Request $request)
-    {
-        $this->ensureAdmin($request);
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'type' => 'required|in:base,bonus,deduction',
-            'weight_percent' => 'required|numeric|min:0|max:100',
-            'max_points' => 'nullable|numeric|min:0|max:200',
-        ]);
-
-        DB::table('eval_categories')->insert([
-            'name' => $data['name'],
-            'type' => $data['type'],
-            'weight_percent' => $data['weight_percent'],
-            'max_points' => $data['max_points'] ?? null,
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return back()->with('success', 'Evaluation category created.');
-    }
-
-    public function storeRule(Request $request)
-    {
-        $this->ensureAdmin($request);
-        $data = $request->validate([
-            'category_id' => 'required|exists:eval_categories,id',
-            'title' => 'required|string|max:255',
-            'default_points' => 'required|numeric|min:0|max:100',
-            'max_points' => 'nullable|numeric|min:0|max:100',
-            'description' => 'nullable|string',
-        ]);
-
-        DB::table('scoring_rules')->insert([
-            'category_id' => $data['category_id'],
-            'title' => $data['title'],
-            'default_points' => $data['default_points'],
-            'max_points' => $data['max_points'] ?? null,
-            'description' => $data['description'] ?? null,
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return back()->with('success', 'Scoring rule created.');
     }
 }

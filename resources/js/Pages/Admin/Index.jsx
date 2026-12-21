@@ -44,6 +44,22 @@ export default function AdminIndex({
 
     const advisors = users.filter((u) => u.role === 'advisor');
 
+    const [editing, setEditing] = useState({ type: null, id: null, data: {} });
+
+    const startEdit = (type, item) => setEditing({ type, id: item.id, data: { ...item } });
+    const cancelEdit = () => setEditing({ type: null, id: null, data: {} });
+    const saveEdit = (url) => {
+        router.put(url, editing.data, {
+            preserveScroll: true,
+            onSuccess: () => cancelEdit(),
+        });
+    };
+    const confirmDelete = (url, label) => {
+        if (confirm(`Delete "${label}"?`)) {
+            router.delete(url, { preserveScroll: true });
+        }
+    };
+
     return (
         <AuthenticatedLayout
             header={
@@ -62,6 +78,12 @@ export default function AdminIndex({
                     {flash?.success && (
                         <div className="p-3 rounded-lg bg-green-50 border border-green-200 text-green-800 text-sm">
                             {flash.success}
+                        </div>
+                    )}
+
+                    {flash?.error && (
+                        <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm">
+                            {flash.error}
                         </div>
                     )}
 
@@ -129,12 +151,39 @@ export default function AdminIndex({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                        {majors.map((m) => (
-                                            <tr key={m.id}>
-                                                <td className="px-3 py-2 font-medium">{m.code}</td>
-                                                <td className="px-3 py-2">{m.name}</td>
-                                            </tr>
-                                        ))}
+                                        {majors.map((m) =>
+    editing.type === 'major' && editing.id === m.id ? (
+        <tr key={m.id} className="bg-indigo-50/40">
+            <td className="px-2 py-2">
+                <input
+                    className="w-24 rounded border-gray-300 text-xs"
+                    value={editing.data.code}
+                    onChange={(e) => setEditing({ ...editing, data: { ...editing.data, code: e.target.value } })}
+                />
+            </td>
+            <td className="px-2 py-2">
+                <input
+                    className="w-full rounded border-gray-300 text-xs"
+                    value={editing.data.name}
+                    onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
+                />
+            </td>
+            <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                <button type="button" onClick={() => saveEdit(`/admin/majors/${m.id}`)} className="text-xs text-green-700 font-medium">Save</button>
+                <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
+            </td>
+        </tr>
+    ) : (
+        <tr key={m.id}>
+            <td className="px-3 py-2 font-medium">{m.code}</td>
+            <td className="px-3 py-2">{m.name}</td>
+            <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                <button type="button" onClick={() => startEdit('major', m)} className="text-xs text-indigo-600 hover:underline">Edit</button>
+                <button type="button" onClick={() => confirmDelete(`/admin/majors/${m.id}`, m.name)} className="text-xs text-red-600 hover:underline">Delete</button>
+            </td>
+        </tr>
+    )
+)}
                                     </tbody>
                                 </table>
                             </div>
@@ -192,14 +241,53 @@ export default function AdminIndex({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                        {classes.map((c) => (
-                                            <tr key={c.id}>
-                                                <td className="px-3 py-2 font-medium">{c.name}</td>
-                                                <td className="px-3 py-2">{c.major_name}</td>
-                                                <td className="px-3 py-2">{c.grade_year}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
+    {classes.map((c) =>
+        editing.type === 'class' && editing.id === c.id ? (
+            <tr key={c.id} className="bg-indigo-50/40">
+                <td className="px-2 py-2">
+                    <input
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.name}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
+                    />
+                </td>
+                <td className="px-2 py-2">
+                    <select
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.major_id}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, major_id: e.target.value } })}
+                    >
+                        {majors.map((m) => (
+                            <option key={m.id} value={m.id}>{m.code} — {m.name}</option>
+                        ))}
+                    </select>
+                </td>
+                <td className="px-2 py-2">
+                    <input
+                        type="number"
+                        className="w-20 rounded border-gray-300 text-xs"
+                        value={editing.data.grade_year}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, grade_year: e.target.value } })}
+                    />
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => saveEdit(`/admin/classes/${c.id}`)} className="text-xs text-green-700 font-medium">Save</button>
+                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
+                </td>
+            </tr>
+        ) : (
+            <tr key={c.id}>
+                <td className="px-3 py-2 font-medium">{c.name}</td>
+                <td className="px-3 py-2">{c.major_name}</td>
+                <td className="px-3 py-2">{c.grade_year}</td>
+                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => startEdit('class', c)} className="text-xs text-indigo-600 hover:underline">Edit</button>
+                    <button type="button" onClick={() => confirmDelete(`/admin/classes/${c.id}`, c.name)} className="text-xs text-red-600 hover:underline">Delete</button>
+                </td>
+            </tr>
+        )
+    )}
+</tbody>
                                 </table>
                             </div>
                         </div>
@@ -447,16 +535,67 @@ export default function AdminIndex({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                        {categories.map((c) => (
-                                            <tr key={c.id}>
-                                                <td className="px-3 py-2 font-medium">{c.name}</td>
-                                                <td className="px-3 py-2 uppercase text-xs">{c.type}</td>
-                                                <td className="px-3 py-2 text-xs">
-                                                    {c.weight_percent}% / {c.max_points ?? '∞'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
+    {categories.map((c) =>
+        editing.type === 'category' && editing.id === c.id ? (
+            <tr key={c.id} className="bg-indigo-50/40">
+                <td className="px-2 py-2">
+                    <input
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.name}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
+                    />
+                </td>
+                <td className="px-2 py-2">
+                    <select
+                        className="rounded border-gray-300 text-xs"
+                        value={editing.data.type}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, type: e.target.value } })}
+                    >
+                        <option value="bonus">Bonus</option>
+                        <option value="base">Base</option>
+                        <option value="deduction">Deduction</option>
+                    </select>
+                </td>
+                <td className="px-2 py-2">
+                    <div className="flex gap-1">
+                        <input
+                            type="number"
+                            step="0.5"
+                            className="w-16 rounded border-gray-300 text-xs"
+                            value={editing.data.weight_percent}
+                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, weight_percent: e.target.value } })}
+                            placeholder="Wt %"
+                        />
+                        <input
+                            type="number"
+                            step="0.5"
+                            className="w-16 rounded border-gray-300 text-xs"
+                            value={editing.data.max_points ?? ''}
+                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, max_points: e.target.value } })}
+                            placeholder="Max"
+                        />
+                    </div>
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => saveEdit(`/admin/categories/${c.id}`)} className="text-xs text-green-700 font-medium">Save</button>
+                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
+                </td>
+            </tr>
+        ) : (
+            <tr key={c.id}>
+                <td className="px-3 py-2 font-medium">{c.name}</td>
+                <td className="px-3 py-2 uppercase text-xs">{c.type}</td>
+                <td className="px-3 py-2 text-xs">
+                    {c.weight_percent}% / {c.max_points ?? '∞'}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => startEdit('category', c)} className="text-xs text-indigo-600 hover:underline">Edit</button>
+                    <button type="button" onClick={() => confirmDelete(`/admin/categories/${c.id}`, c.name)} className="text-xs text-red-600 hover:underline">Delete</button>
+                </td>
+            </tr>
+        )
+    )}
+</tbody>
                                 </table>
                             </div>
 
@@ -530,16 +669,74 @@ export default function AdminIndex({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                        {rules.map((r) => (
-                                            <tr key={r.id}>
-                                                <td className="px-3 py-2 font-medium">{r.title}</td>
-                                                <td className="px-3 py-2 text-xs">{r.category_name}</td>
-                                                <td className="px-3 py-2 text-xs">
-                                                    {r.default_points} / {r.max_points ?? '∞'}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
+    {rules.map((r) =>
+        editing.type === 'rule' && editing.id === r.id ? (
+            <tr key={r.id} className="bg-indigo-50/40">
+                <td className="px-2 py-2 space-y-1">
+                    <input
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.title}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, title: e.target.value } })}
+                        placeholder="Rule title"
+                    />
+                    <input
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.description ?? ''}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, description: e.target.value } })}
+                        placeholder="Description (optional)"
+                    />
+                </td>
+                <td className="px-2 py-2">
+                    <select
+                        className="w-full rounded border-gray-300 text-xs"
+                        value={editing.data.category_id}
+                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, category_id: e.target.value } })}
+                    >
+                        {categories.map((c) => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
+                        ))}
+                    </select>
+                </td>
+                <td className="px-2 py-2">
+                    <div className="flex gap-1">
+                        <input
+                            type="number"
+                            step="0.5"
+                            className="w-16 rounded border-gray-300 text-xs"
+                            value={editing.data.default_points}
+                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, default_points: e.target.value } })}
+                            placeholder="Def"
+                        />
+                        <input
+                            type="number"
+                            step="0.5"
+                            className="w-16 rounded border-gray-300 text-xs"
+                            value={editing.data.max_points ?? ''}
+                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, max_points: e.target.value } })}
+                            placeholder="Max"
+                        />
+                    </div>
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => saveEdit(`/admin/rules/${r.id}`)} className="text-xs text-green-700 font-medium">Save</button>
+                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
+                </td>
+            </tr>
+        ) : (
+            <tr key={r.id}>
+                <td className="px-3 py-2 font-medium">{r.title}</td>
+                <td className="px-3 py-2 text-xs">{r.category_name}</td>
+                <td className="px-3 py-2 text-xs">
+                    {r.default_points} / {r.max_points ?? '∞'}
+                </td>
+                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                    <button type="button" onClick={() => startEdit('rule', r)} className="text-xs text-indigo-600 hover:underline">Edit</button>
+                    <button type="button" onClick={() => confirmDelete(`/admin/rules/${r.id}`, r.title)} className="text-xs text-red-600 hover:underline">Delete</button>
+                </td>
+            </tr>
+        )
+    )}
+</tbody>
                                 </table>
                             </div>
                         </div>
