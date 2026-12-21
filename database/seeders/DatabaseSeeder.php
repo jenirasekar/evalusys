@@ -67,8 +67,8 @@ class DatabaseSeeder extends Seeder
         $studentId = DB::table('users')->insertGetId([
             'class_id' => $classId,
             'account_no' => '2462710034L',
-            'name' => 'Lin Ying Student',
-            'email' => 'lin123@evalusys.test',
+            'name' => 'Dai Student',
+            'email' => 'student@evalusys.test',
             'password' => Hash::make('password'),
             'role' => 'student',
             'is_active' => true,
