@@ -338,11 +338,21 @@ export default function Dashboard({
     return (
         <AuthenticatedLayout
             header={
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-xl font-semibold leading-tight text-gray-800">
                         Comprehensive Evaluation Dashboard
                     </h2>
-                    <div className="flex items-center gap-2">
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        {userRole === "admin" && (
+                            <Link
+                                href="/admin"
+                                className="px-3 py-1 text-xs font-semibold rounded-md bg-slate-800 hover:bg-slate-900 text-white"
+                            >
+                                Admin Console
+                            </Link>
+                        )}
+
                         {(userRole === "advisor" || userRole === "admin") && (
                             <Link
                                 href="/scores"
@@ -352,19 +362,24 @@ export default function Dashboard({
                             </Link>
                         )}
 
-                        <span className="px-3 py-1 text-xs font-semibold uppercase rounded-full bg-indigo-100 text-indigo-700">
-                            {userRole.replaceAll("_", " ")} · {term}
+                        <Link
+                            href="/rankings"
+                            className="px-3 py-1 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white"
+                        >
+                            Rankings
+                        </Link>
+
+                        <span
+                            className={`px-3 py-1 text-xs font-semibold uppercase rounded-full ${
+                                ROLE_BADGE[userRole] ??
+                                "bg-gray-100 text-gray-700"
+                            }`}
+                        >
+                            {userRole.replaceAll("_", " ")}
                         </span>
 
                         <span className="text-xs text-gray-500">{term}</span>
                     </div>
-
-                    <Link
-                        href="/rankings"
-                        className="px-3 py-1 text-xs font-semibold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white"
-                    >
-                        Rankings
-                    </Link>
                 </div>
             }
         >
