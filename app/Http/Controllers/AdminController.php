@@ -154,14 +154,14 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:base,bonus,deduction',
-            'weight_percent' => 'required|numeric|min:0|max:100',
+            'weight' => 'required|numeric|min:0|max:100',
             'max_points' => 'nullable|numeric|min:0|max:200',
         ]);
 
         DB::table('eval_categories')->insert([
             'name' => $data['name'],
             'type' => $data['type'],
-            'weight_percent' => $data['weight_percent'],
+            'weight' => $data['weight'],
             'max_points' => $data['max_points'] ?? null,
             'is_active' => true,
             'created_at' => now(),
@@ -177,14 +177,14 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:base,bonus,deduction',
-            'weight_percent' => 'required|numeric|min:0|max:100',
+            'weight' => 'required|numeric|min:0|max:100',
             'max_points' => 'nullable|numeric|min:0|max:200',
         ]);
 
         DB::table('eval_categories')->where('id', $id)->update([
             'name' => $data['name'],
             'type' => $data['type'],
-            'weight_percent' => $data['weight_percent'],
+            'weight' => $data['weight'],
             'max_points' => $data['max_points'] ?? null,
             'updated_at' => now(),
         ]);

@@ -1,11 +1,11 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
+import { Head, Link, router, useForm, usePage } from "@inertiajs/react";
+import { useState } from "react";
 
 const TABS = [
-    { id: 'org', label: 'Organization' },
-    { id: 'users', label: 'Users & Assignments' },
-    { id: 'rules', label: 'Categories & Rules' },
+    { id: "org", label: "Organization" },
+    { id: "users", label: "Users & Assignments" },
+    { id: "rules", label: "Categories & Rules" },
 ];
 
 export default function AdminIndex({
@@ -17,36 +17,46 @@ export default function AdminIndex({
     rules = [],
 }) {
     const { flash } = usePage().props;
-    const [tab, setTab] = useState('org');
+    const [tab, setTab] = useState("org");
 
-    const majorForm = useForm({ code: '', name: '' });
-    const classForm = useForm({ major_id: majors[0]?.id ?? '', name: '', grade_year: 2026 });
+    const majorForm = useForm({ code: "", name: "" });
+    const classForm = useForm({
+        major_id: majors[0]?.id ?? "",
+        name: "",
+        grade_year: 2026,
+    });
     const userForm = useForm({
-        account_no: '',
-        name: '',
-        email: '',
-        password: 'password',
-        role: 'student',
-        class_id: classes[0]?.id ?? '',
+        account_no: "",
+        name: "",
+        email: "",
+        password: "password",
+        role: "student",
+        class_id: classes[0]?.id ?? "",
     });
     const assignForm = useForm({
-        advisor_id: users.find((u) => u.role === 'advisor')?.id ?? '',
-        class_id: classes[0]?.id ?? '',
+        advisor_id: users.find((u) => u.role === "advisor")?.id ?? "",
+        class_id: classes[0]?.id ?? "",
     });
-    const catForm = useForm({ name: '', type: 'bonus', weight_percent: 100, max_points: '' });
+    const catForm = useForm({
+        name: "",
+        type: "bonus",
+        weight: 100,
+        max_points: "",
+    });
     const ruleForm = useForm({
-        category_id: categories[0]?.id ?? '',
-        title: '',
+        category_id: categories[0]?.id ?? "",
+        title: "",
         default_points: 2,
         max_points: 10,
-        description: '',
+        description: "",
     });
 
-    const advisors = users.filter((u) => u.role === 'advisor');
+    const advisors = users.filter((u) => u.role === "advisor");
 
     const [editing, setEditing] = useState({ type: null, id: null, data: {} });
 
-    const startEdit = (type, item) => setEditing({ type, id: item.id, data: { ...item } });
+    const startEdit = (type, item) =>
+        setEditing({ type, id: item.id, data: { ...item } });
     const cancelEdit = () => setEditing({ type: null, id: null, data: {} });
     const saveEdit = (url) => {
         router.put(url, editing.data, {
@@ -64,8 +74,13 @@ export default function AdminIndex({
         <AuthenticatedLayout
             header={
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold text-gray-800">Admin Management Console</h2>
-                    <Link href="/dashboard" className="text-sm text-indigo-600 hover:underline">
+                    <h2 className="text-xl font-semibold text-gray-800">
+                        Admin Management Console
+                    </h2>
+                    <Link
+                        href="/dashboard"
+                        className="text-sm text-indigo-600 hover:underline"
+                    >
                         ← Back to Dashboard
                     </Link>
                 </div>
@@ -96,8 +111,8 @@ export default function AdminIndex({
                                 onClick={() => setTab(t.id)}
                                 className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
                                     tab === t.id
-                                        ? 'border-indigo-600 text-indigo-600'
-                                        : 'border-transparent text-gray-600 hover:text-gray-900'
+                                        ? "border-indigo-600 text-indigo-600"
+                                        : "border-transparent text-gray-600 hover:text-gray-900"
                                 }`}
                             >
                                 {t.label}
@@ -106,14 +121,16 @@ export default function AdminIndex({
                     </div>
 
                     {/* TAB 1: ORGANIZATION */}
-                    {tab === 'org' && (
+                    {tab === "org" && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                <h3 className="font-semibold text-gray-800">Majors</h3>
+                                <h3 className="font-semibold text-gray-800">
+                                    Majors
+                                </h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        majorForm.post('/admin/majors', {
+                                        majorForm.post("/admin/majors", {
                                             onSuccess: () => majorForm.reset(),
                                         });
                                     }}
@@ -123,7 +140,12 @@ export default function AdminIndex({
                                         type="text"
                                         placeholder="Code (e.g. SE)"
                                         value={majorForm.data.code}
-                                        onChange={(e) => majorForm.setData('code', e.target.value)}
+                                        onChange={(e) =>
+                                            majorForm.setData(
+                                                "code",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="w-28 rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -131,7 +153,12 @@ export default function AdminIndex({
                                         type="text"
                                         placeholder="Major name"
                                         value={majorForm.data.name}
-                                        onChange={(e) => majorForm.setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            majorForm.setData(
+                                                "name",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="flex-1 rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -146,81 +173,177 @@ export default function AdminIndex({
                                 <table className="min-w-full text-sm divide-y divide-gray-200">
                                     <thead className="bg-gray-50">
                                         <tr>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Code</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Name</th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Code
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Name
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
                                         {majors.map((m) =>
-    editing.type === 'major' && editing.id === m.id ? (
-        <tr key={m.id} className="bg-indigo-50/40">
-            <td className="px-2 py-2">
-                <input
-                    className="w-24 rounded border-gray-300 text-xs"
-                    value={editing.data.code}
-                    onChange={(e) => setEditing({ ...editing, data: { ...editing.data, code: e.target.value } })}
-                />
-            </td>
-            <td className="px-2 py-2">
-                <input
-                    className="w-full rounded border-gray-300 text-xs"
-                    value={editing.data.name}
-                    onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
-                />
-            </td>
-            <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
-                <button type="button" onClick={() => saveEdit(`/admin/majors/${m.id}`)} className="text-xs text-green-700 font-medium">Save</button>
-                <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
-            </td>
-        </tr>
-    ) : (
-        <tr key={m.id}>
-            <td className="px-3 py-2 font-medium">{m.code}</td>
-            <td className="px-3 py-2">{m.name}</td>
-            <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
-                <button type="button" onClick={() => startEdit('major', m)} className="text-xs text-indigo-600 hover:underline">Edit</button>
-                <button type="button" onClick={() => confirmDelete(`/admin/majors/${m.id}`, m.name)} className="text-xs text-red-600 hover:underline">Delete</button>
-            </td>
-        </tr>
-    )
-)}
+                                            editing.type === "major" &&
+                                            editing.id === m.id ? (
+                                                <tr
+                                                    key={m.id}
+                                                    className="bg-indigo-50/40"
+                                                >
+                                                    <td className="px-2 py-2">
+                                                        <input
+                                                            className="w-24 rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .code
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        code: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <input
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .name
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        name: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                saveEdit(
+                                                                    `/admin/majors/${m.id}`,
+                                                                )
+                                                            }
+                                                            className="text-xs text-green-700 font-medium"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEdit}
+                                                            className="text-xs text-gray-500"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                <tr key={m.id}>
+                                                    <td className="px-3 py-2 font-medium">
+                                                        {m.code}
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {m.name}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                startEdit(
+                                                                    "major",
+                                                                    m,
+                                                                )
+                                                            }
+                                                            className="text-xs text-indigo-600 hover:underline"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                confirmDelete(
+                                                                    `/admin/majors/${m.id}`,
+                                                                    m.name,
+                                                                )
+                                                            }
+                                                            className="text-xs text-red-600 hover:underline"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
 
                             <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                <h3 className="font-semibold text-gray-800">Classes</h3>
+                                <h3 className="font-semibold text-gray-800">
+                                    Classes
+                                </h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        classForm.post('/admin/classes', {
-                                            onSuccess: () => classForm.reset('name'),
+                                        classForm.post("/admin/classes", {
+                                            onSuccess: () =>
+                                                classForm.reset("name"),
                                         });
                                     }}
                                     className="grid grid-cols-1 sm:grid-cols-4 gap-2"
                                 >
                                     <select
                                         value={classForm.data.major_id}
-                                        onChange={(e) => classForm.setData('major_id', e.target.value)}
+                                        onChange={(e) =>
+                                            classForm.setData(
+                                                "major_id",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                         required
                                     >
                                         {majors.map((m) => (
-                                            <option key={m.id} value={m.id}>{m.code}</option>
+                                            <option key={m.id} value={m.id}>
+                                                {m.code}
+                                            </option>
                                         ))}
                                     </select>
                                     <input
                                         type="text"
                                         placeholder="Class (e.g. CS-2026-B)"
                                         value={classForm.data.name}
-                                        onChange={(e) => classForm.setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            classForm.setData(
+                                                "name",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="sm:col-span-2 rounded-md border-gray-300 text-sm"
                                         required
                                     />
                                     <input
                                         type="number"
                                         value={classForm.data.grade_year}
-                                        onChange={(e) => classForm.setData('grade_year', e.target.value)}
+                                        onChange={(e) =>
+                                            classForm.setData(
+                                                "grade_year",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -235,75 +358,183 @@ export default function AdminIndex({
                                 <table className="min-w-full text-sm divide-y divide-gray-200">
                                     <thead className="bg-gray-50">
                                         <tr>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Class</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Major</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Year</th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Class
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Major
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Year
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-    {classes.map((c) =>
-        editing.type === 'class' && editing.id === c.id ? (
-            <tr key={c.id} className="bg-indigo-50/40">
-                <td className="px-2 py-2">
-                    <input
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.name}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
-                    />
-                </td>
-                <td className="px-2 py-2">
-                    <select
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.major_id}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, major_id: e.target.value } })}
-                    >
-                        {majors.map((m) => (
-                            <option key={m.id} value={m.id}>{m.code} — {m.name}</option>
-                        ))}
-                    </select>
-                </td>
-                <td className="px-2 py-2">
-                    <input
-                        type="number"
-                        className="w-20 rounded border-gray-300 text-xs"
-                        value={editing.data.grade_year}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, grade_year: e.target.value } })}
-                    />
-                </td>
-                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => saveEdit(`/admin/classes/${c.id}`)} className="text-xs text-green-700 font-medium">Save</button>
-                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
-                </td>
-            </tr>
-        ) : (
-            <tr key={c.id}>
-                <td className="px-3 py-2 font-medium">{c.name}</td>
-                <td className="px-3 py-2">{c.major_name}</td>
-                <td className="px-3 py-2">{c.grade_year}</td>
-                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => startEdit('class', c)} className="text-xs text-indigo-600 hover:underline">Edit</button>
-                    <button type="button" onClick={() => confirmDelete(`/admin/classes/${c.id}`, c.name)} className="text-xs text-red-600 hover:underline">Delete</button>
-                </td>
-            </tr>
-        )
-    )}
-</tbody>
+                                        {classes.map((c) =>
+                                            editing.type === "class" &&
+                                            editing.id === c.id ? (
+                                                <tr
+                                                    key={c.id}
+                                                    className="bg-indigo-50/40"
+                                                >
+                                                    <td className="px-2 py-2">
+                                                        <input
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .name
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        name: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <select
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .major_id
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        major_id:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        >
+                                                            {majors.map((m) => (
+                                                                <option
+                                                                    key={m.id}
+                                                                    value={m.id}
+                                                                >
+                                                                    {m.code} —{" "}
+                                                                    {m.name}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <input
+                                                            type="number"
+                                                            className="w-20 rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .grade_year
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        grade_year:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                saveEdit(
+                                                                    `/admin/classes/${c.id}`,
+                                                                )
+                                                            }
+                                                            className="text-xs text-green-700 font-medium"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEdit}
+                                                            className="text-xs text-gray-500"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                <tr key={c.id}>
+                                                    <td className="px-3 py-2 font-medium">
+                                                        {c.name}
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {c.major_name}
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {c.grade_year}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                startEdit(
+                                                                    "class",
+                                                                    c,
+                                                                )
+                                                            }
+                                                            className="text-xs text-indigo-600 hover:underline"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                confirmDelete(
+                                                                    `/admin/classes/${c.id}`,
+                                                                    c.name,
+                                                                )
+                                                            }
+                                                            className="text-xs text-red-600 hover:underline"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
                                 </table>
                             </div>
                         </div>
                     )}
 
                     {/* TAB 2: USERS & ADVISOR ASSIGNMENTS */}
-                    {tab === 'users' && (
+                    {tab === "users" && (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                    <h3 className="font-semibold text-gray-800">Create User Account</h3>
+                                    <h3 className="font-semibold text-gray-800">
+                                        Create User Account
+                                    </h3>
                                     <form
                                         onSubmit={(e) => {
                                             e.preventDefault();
-                                            userForm.post('/admin/users', {
-                                                onSuccess: () => userForm.reset('account_no', 'name', 'email'),
+                                            userForm.post("/admin/users", {
+                                                onSuccess: () =>
+                                                    userForm.reset(
+                                                        "account_no",
+                                                        "name",
+                                                        "email",
+                                                    ),
                                             });
                                         }}
                                         className="grid grid-cols-1 sm:grid-cols-2 gap-3"
@@ -312,7 +543,12 @@ export default function AdminIndex({
                                             type="text"
                                             placeholder="Account No (e.g. 2024003)"
                                             value={userForm.data.account_no}
-                                            onChange={(e) => userForm.setData('account_no', e.target.value)}
+                                            onChange={(e) =>
+                                                userForm.setData(
+                                                    "account_no",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="rounded-md border-gray-300 text-sm"
                                             required
                                         />
@@ -320,7 +556,12 @@ export default function AdminIndex({
                                             type="text"
                                             placeholder="Full Name"
                                             value={userForm.data.name}
-                                            onChange={(e) => userForm.setData('name', e.target.value)}
+                                            onChange={(e) =>
+                                                userForm.setData(
+                                                    "name",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="rounded-md border-gray-300 text-sm"
                                             required
                                         />
@@ -328,7 +569,12 @@ export default function AdminIndex({
                                             type="email"
                                             placeholder="Email"
                                             value={userForm.data.email}
-                                            onChange={(e) => userForm.setData('email', e.target.value)}
+                                            onChange={(e) =>
+                                                userForm.setData(
+                                                    "email",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="rounded-md border-gray-300 text-sm"
                                             required
                                         />
@@ -336,29 +582,61 @@ export default function AdminIndex({
                                             type="text"
                                             placeholder="Initial password"
                                             value={userForm.data.password}
-                                            onChange={(e) => userForm.setData('password', e.target.value)}
+                                            onChange={(e) =>
+                                                userForm.setData(
+                                                    "password",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="rounded-md border-gray-300 text-sm"
                                             required
                                         />
                                         <select
                                             value={userForm.data.role}
-                                            onChange={(e) => userForm.setData('role', e.target.value)}
+                                            onChange={(e) =>
+                                                userForm.setData(
+                                                    "role",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="rounded-md border-gray-300 text-sm"
                                         >
-                                            <option value="student">Student</option>
-                                            <option value="class_rep">Class Representative</option>
-                                            <option value="advisor">Advisor / Instructor</option>
-                                            <option value="admin">Administrator</option>
+                                            <option value="student">
+                                                Student
+                                            </option>
+                                            <option value="class_rep">
+                                                Class Representative
+                                            </option>
+                                            <option value="advisor">
+                                                Advisor / Instructor
+                                            </option>
+                                            <option value="admin">
+                                                Administrator
+                                            </option>
                                         </select>
-                                        {(userForm.data.role === 'student' || userForm.data.role === 'class_rep') && (
+                                        {(userForm.data.role === "student" ||
+                                            userForm.data.role ===
+                                                "class_rep") && (
                                             <select
                                                 value={userForm.data.class_id}
-                                                onChange={(e) => userForm.setData('class_id', e.target.value)}
+                                                onChange={(e) =>
+                                                    userForm.setData(
+                                                        "class_id",
+                                                        e.target.value,
+                                                    )
+                                                }
                                                 className="rounded-md border-gray-300 text-sm"
                                             >
-                                                <option value="">— No Class —</option>
+                                                <option value="">
+                                                    — No Class —
+                                                </option>
                                                 {classes.map((c) => (
-                                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                                    <option
+                                                        key={c.id}
+                                                        value={c.id}
+                                                    >
+                                                        {c.name}
+                                                    </option>
                                                 ))}
                                             </select>
                                         )}
@@ -373,32 +651,50 @@ export default function AdminIndex({
                                 </div>
 
                                 <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                    <h3 className="font-semibold text-gray-800">Assign Advisor to Class</h3>
+                                    <h3 className="font-semibold text-gray-800">
+                                        Assign Advisor to Class
+                                    </h3>
                                     <form
                                         onSubmit={(e) => {
                                             e.preventDefault();
-                                            assignForm.post('/admin/advisor-classes');
+                                            assignForm.post(
+                                                "/admin/advisor-classes",
+                                            );
                                         }}
                                         className="flex flex-wrap gap-2"
                                     >
                                         <select
                                             value={assignForm.data.advisor_id}
-                                            onChange={(e) => assignForm.setData('advisor_id', e.target.value)}
+                                            onChange={(e) =>
+                                                assignForm.setData(
+                                                    "advisor_id",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="flex-1 rounded-md border-gray-300 text-sm"
                                             required
                                         >
                                             {advisors.map((a) => (
-                                                <option key={a.id} value={a.id}>{a.name}</option>
+                                                <option key={a.id} value={a.id}>
+                                                    {a.name}
+                                                </option>
                                             ))}
                                         </select>
                                         <select
                                             value={assignForm.data.class_id}
-                                            onChange={(e) => assignForm.setData('class_id', e.target.value)}
+                                            onChange={(e) =>
+                                                assignForm.setData(
+                                                    "class_id",
+                                                    e.target.value,
+                                                )
+                                            }
                                             className="flex-1 rounded-md border-gray-300 text-sm"
                                             required
                                         >
                                             {classes.map((c) => (
-                                                <option key={c.id} value={c.id}>{c.name}</option>
+                                                <option key={c.id} value={c.id}>
+                                                    {c.name}
+                                                </option>
                                             ))}
                                         </select>
                                         <button
@@ -411,13 +707,23 @@ export default function AdminIndex({
                                     </form>
                                     <div className="space-y-2 pt-2">
                                         {advisorAssignments.map((row) => (
-                                            <div key={row.id} className="flex items-center justify-between text-sm bg-gray-50 px-3 py-2 rounded">
+                                            <div
+                                                key={row.id}
+                                                className="flex items-center justify-between text-sm bg-gray-50 px-3 py-2 rounded"
+                                            >
                                                 <span>
-                                                    <strong>{row.advisor_name}</strong> → {row.class_name}
+                                                    <strong>
+                                                        {row.advisor_name}
+                                                    </strong>{" "}
+                                                    → {row.class_name}
                                                 </span>
                                                 <button
                                                     type="button"
-                                                    onClick={() => router.delete(`/admin/advisor-classes/${row.id}`)}
+                                                    onClick={() =>
+                                                        router.delete(
+                                                            `/admin/advisor-classes/${row.id}`,
+                                                        )
+                                                    }
                                                     className="text-xs text-red-600 hover:underline"
                                                 >
                                                     Remove
@@ -429,37 +735,67 @@ export default function AdminIndex({
                             </div>
 
                             <div className="bg-white p-6 rounded-lg shadow-sm border overflow-x-auto">
-                                <h3 className="font-semibold text-gray-800 mb-3">All Accounts</h3>
+                                <h3 className="font-semibold text-gray-800 mb-3">
+                                    All Accounts
+                                </h3>
                                 <table className="min-w-full text-sm divide-y divide-gray-200">
                                     <thead className="bg-gray-50">
                                         <tr>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Account No</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Name</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Email</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Role</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Class</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Status</th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Account No
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Name
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Email
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Role
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Class
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Status
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
                                         {users.map((u) => (
                                             <tr key={u.id}>
-                                                <td className="px-3 py-2 font-mono text-xs">{u.account_no}</td>
-                                                <td className="px-3 py-2 font-medium">{u.name}</td>
-                                                <td className="px-3 py-2 text-gray-600">{u.email}</td>
-                                                <td className="px-3 py-2 uppercase text-xs">{u.role.replace('_', ' ')}</td>
-                                                <td className="px-3 py-2">{u.class_name ?? '—'}</td>
+                                                <td className="px-3 py-2 font-mono text-xs">
+                                                    {u.account_no}
+                                                </td>
+                                                <td className="px-3 py-2 font-medium">
+                                                    {u.name}
+                                                </td>
+                                                <td className="px-3 py-2 text-gray-600">
+                                                    {u.email}
+                                                </td>
+                                                <td className="px-3 py-2 uppercase text-xs">
+                                                    {u.role.replace("_", " ")}
+                                                </td>
+                                                <td className="px-3 py-2">
+                                                    {u.class_name ?? "—"}
+                                                </td>
                                                 <td className="px-3 py-2">
                                                     <button
                                                         type="button"
-                                                        onClick={() => router.post(`/admin/users/${u.id}/toggle`)}
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/admin/users/${u.id}/toggle`,
+                                                            )
+                                                        }
                                                         className={`px-2 py-0.5 text-xs rounded-full font-medium ${
                                                             u.is_active
-                                                                ? 'bg-green-100 text-green-700'
-                                                                : 'bg-gray-200 text-gray-600'
+                                                                ? "bg-green-100 text-green-700"
+                                                                : "bg-gray-200 text-gray-600"
                                                         }`}
                                                     >
-                                                        {u.is_active ? 'Active' : 'Inactive'}
+                                                        {u.is_active
+                                                            ? "Active"
+                                                            : "Inactive"}
                                                     </button>
                                                 </td>
                                             </tr>
@@ -471,15 +807,21 @@ export default function AdminIndex({
                     )}
 
                     {/* TAB 3: CATEGORIES & SCORING RULES */}
-                    {tab === 'rules' && (
+                    {tab === "rules" && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                <h3 className="font-semibold text-gray-800">Evaluation Categories</h3>
+                                <h3 className="font-semibold text-gray-800">
+                                    Evaluation Categories
+                                </h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        catForm.post('/admin/categories', {
-                                            onSuccess: () => catForm.reset('name', 'max_points'),
+                                        catForm.post("/admin/categories", {
+                                            onSuccess: () =>
+                                                catForm.reset(
+                                                    "name",
+                                                    "max_points",
+                                                ),
                                         });
                                     }}
                                     className="grid grid-cols-1 sm:grid-cols-2 gap-2"
@@ -488,25 +830,42 @@ export default function AdminIndex({
                                         type="text"
                                         placeholder="Category Name"
                                         value={catForm.data.name}
-                                        onChange={(e) => catForm.setData('name', e.target.value)}
+                                        onChange={(e) =>
+                                            catForm.setData(
+                                                "name",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="sm:col-span-2 rounded-md border-gray-300 text-sm"
                                         required
                                     />
                                     <select
                                         value={catForm.data.type}
-                                        onChange={(e) => catForm.setData('type', e.target.value)}
+                                        onChange={(e) =>
+                                            catForm.setData(
+                                                "type",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                     >
                                         <option value="bonus">Bonus</option>
                                         <option value="base">Base</option>
-                                        <option value="deduction">Deduction</option>
+                                        <option value="deduction">
+                                            Deduction
+                                        </option>
                                     </select>
                                     <input
                                         type="number"
                                         step="0.5"
                                         placeholder="Weight %"
-                                        value={catForm.data.weight_percent}
-                                        onChange={(e) => catForm.setData('weight_percent', e.target.value)}
+                                        value={catForm.data.weight}
+                                        onChange={(e) =>
+                                            catForm.setData(
+                                                "weight",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -515,7 +874,12 @@ export default function AdminIndex({
                                         step="0.5"
                                         placeholder="Max Points (optional)"
                                         value={catForm.data.max_points}
-                                        onChange={(e) => catForm.setData('max_points', e.target.value)}
+                                        onChange={(e) =>
+                                            catForm.setData(
+                                                "max_points",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                     />
                                     <button
@@ -529,102 +893,234 @@ export default function AdminIndex({
                                 <table className="min-w-full text-sm divide-y divide-gray-200">
                                     <thead className="bg-gray-50">
                                         <tr>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Name</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Type</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Weight / Max</th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Name
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Type
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Weight / Max
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-    {categories.map((c) =>
-        editing.type === 'category' && editing.id === c.id ? (
-            <tr key={c.id} className="bg-indigo-50/40">
-                <td className="px-2 py-2">
-                    <input
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.name}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, name: e.target.value } })}
-                    />
-                </td>
-                <td className="px-2 py-2">
-                    <select
-                        className="rounded border-gray-300 text-xs"
-                        value={editing.data.type}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, type: e.target.value } })}
-                    >
-                        <option value="bonus">Bonus</option>
-                        <option value="base">Base</option>
-                        <option value="deduction">Deduction</option>
-                    </select>
-                </td>
-                <td className="px-2 py-2">
-                    <div className="flex gap-1">
-                        <input
-                            type="number"
-                            step="0.5"
-                            className="w-16 rounded border-gray-300 text-xs"
-                            value={editing.data.weight_percent}
-                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, weight_percent: e.target.value } })}
-                            placeholder="Wt %"
-                        />
-                        <input
-                            type="number"
-                            step="0.5"
-                            className="w-16 rounded border-gray-300 text-xs"
-                            value={editing.data.max_points ?? ''}
-                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, max_points: e.target.value } })}
-                            placeholder="Max"
-                        />
-                    </div>
-                </td>
-                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => saveEdit(`/admin/categories/${c.id}`)} className="text-xs text-green-700 font-medium">Save</button>
-                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
-                </td>
-            </tr>
-        ) : (
-            <tr key={c.id}>
-                <td className="px-3 py-2 font-medium">{c.name}</td>
-                <td className="px-3 py-2 uppercase text-xs">{c.type}</td>
-                <td className="px-3 py-2 text-xs">
-                    {c.weight_percent}% / {c.max_points ?? '∞'}
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => startEdit('category', c)} className="text-xs text-indigo-600 hover:underline">Edit</button>
-                    <button type="button" onClick={() => confirmDelete(`/admin/categories/${c.id}`, c.name)} className="text-xs text-red-600 hover:underline">Delete</button>
-                </td>
-            </tr>
-        )
-    )}
-</tbody>
+                                        {categories.map((c) =>
+                                            editing.type === "category" &&
+                                            editing.id === c.id ? (
+                                                <tr
+                                                    key={c.id}
+                                                    className="bg-indigo-50/40"
+                                                >
+                                                    <td className="px-2 py-2">
+                                                        <input
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .name
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        name: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <select
+                                                            className="rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .type
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        type: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        >
+                                                            <option value="bonus">
+                                                                Bonus
+                                                            </option>
+                                                            <option value="base">
+                                                                Base
+                                                            </option>
+                                                            <option value="deduction">
+                                                                Deduction
+                                                            </option>
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <div className="flex gap-1">
+                                                            <input
+                                                                type="number"
+                                                                step="0.5"
+                                                                className="w-16 rounded border-gray-300 text-xs"
+                                                                value={
+                                                                    editing.data
+                                                                        .weight
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setEditing({
+                                                                        ...editing,
+                                                                        data: {
+                                                                            ...editing.data,
+                                                                            weight:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    })
+                                                                }
+                                                                placeholder="Wt %"
+                                                            />
+                                                            <input
+                                                                type="number"
+                                                                step="0.5"
+                                                                className="w-16 rounded border-gray-300 text-xs"
+                                                                value={
+                                                                    editing.data
+                                                                        .max_points ??
+                                                                    ""
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setEditing({
+                                                                        ...editing,
+                                                                        data: {
+                                                                            ...editing.data,
+                                                                            max_points:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    })
+                                                                }
+                                                                placeholder="Max"
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                saveEdit(
+                                                                    `/admin/categories/${c.id}`,
+                                                                )
+                                                            }
+                                                            className="text-xs text-green-700 font-medium"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEdit}
+                                                            className="text-xs text-gray-500"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                <tr key={c.id}>
+                                                    <td className="px-3 py-2 font-medium">
+                                                        {c.name}
+                                                    </td>
+                                                    <td className="px-3 py-2 uppercase text-xs">
+                                                        {c.type}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-xs">
+                                                        {c.weight}% /{" "}
+                                                        {c.max_points ?? "∞"}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                startEdit(
+                                                                    "category",
+                                                                    c,
+                                                                )
+                                                            }
+                                                            className="text-xs text-indigo-600 hover:underline"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                confirmDelete(
+                                                                    `/admin/categories/${c.id}`,
+                                                                    c.name,
+                                                                )
+                                                            }
+                                                            className="text-xs text-red-600 hover:underline"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
                                 </table>
                             </div>
 
                             <div className="bg-white p-6 rounded-lg shadow-sm border space-y-4">
-                                <h3 className="font-semibold text-gray-800">Scoring Rules</h3>
+                                <h3 className="font-semibold text-gray-800">
+                                    Scoring Rules
+                                </h3>
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        ruleForm.post('/admin/rules', {
-                                            onSuccess: () => ruleForm.reset('title', 'description'),
+                                        ruleForm.post("/admin/rules", {
+                                            onSuccess: () =>
+                                                ruleForm.reset(
+                                                    "title",
+                                                    "description",
+                                                ),
                                         });
                                     }}
                                     className="grid grid-cols-1 sm:grid-cols-2 gap-2"
                                 >
                                     <select
                                         value={ruleForm.data.category_id}
-                                        onChange={(e) => ruleForm.setData('category_id', e.target.value)}
+                                        onChange={(e) =>
+                                            ruleForm.setData(
+                                                "category_id",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="sm:col-span-2 rounded-md border-gray-300 text-sm"
                                         required
                                     >
                                         {categories.map((c) => (
-                                            <option key={c.id} value={c.id}>{c.name}</option>
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}
+                                            </option>
                                         ))}
                                     </select>
                                     <input
                                         type="text"
                                         placeholder="Rule Title"
                                         value={ruleForm.data.title}
-                                        onChange={(e) => ruleForm.setData('title', e.target.value)}
+                                        onChange={(e) =>
+                                            ruleForm.setData(
+                                                "title",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="sm:col-span-2 rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -633,7 +1129,12 @@ export default function AdminIndex({
                                         step="0.5"
                                         placeholder="Default Points"
                                         value={ruleForm.data.default_points}
-                                        onChange={(e) => ruleForm.setData('default_points', e.target.value)}
+                                        onChange={(e) =>
+                                            ruleForm.setData(
+                                                "default_points",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                         required
                                     />
@@ -642,14 +1143,24 @@ export default function AdminIndex({
                                         step="0.5"
                                         placeholder="Max Points"
                                         value={ruleForm.data.max_points}
-                                        onChange={(e) => ruleForm.setData('max_points', e.target.value)}
+                                        onChange={(e) =>
+                                            ruleForm.setData(
+                                                "max_points",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="rounded-md border-gray-300 text-sm"
                                     />
                                     <input
                                         type="text"
                                         placeholder="Short description (optional)"
                                         value={ruleForm.data.description}
-                                        onChange={(e) => ruleForm.setData('description', e.target.value)}
+                                        onChange={(e) =>
+                                            ruleForm.setData(
+                                                "description",
+                                                e.target.value,
+                                            )
+                                        }
                                         className="sm:col-span-2 rounded-md border-gray-300 text-sm"
                                     />
                                     <button
@@ -663,80 +1174,215 @@ export default function AdminIndex({
                                 <table className="min-w-full text-sm divide-y divide-gray-200">
                                     <thead className="bg-gray-50">
                                         <tr>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Rule</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Category</th>
-                                            <th className="px-3 py-2 text-left text-xs text-gray-600">Pts</th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Rule
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Category
+                                            </th>
+                                            <th className="px-3 py-2 text-left text-xs text-gray-600">
+                                                Pts
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-    {rules.map((r) =>
-        editing.type === 'rule' && editing.id === r.id ? (
-            <tr key={r.id} className="bg-indigo-50/40">
-                <td className="px-2 py-2 space-y-1">
-                    <input
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.title}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, title: e.target.value } })}
-                        placeholder="Rule title"
-                    />
-                    <input
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.description ?? ''}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, description: e.target.value } })}
-                        placeholder="Description (optional)"
-                    />
-                </td>
-                <td className="px-2 py-2">
-                    <select
-                        className="w-full rounded border-gray-300 text-xs"
-                        value={editing.data.category_id}
-                        onChange={(e) => setEditing({ ...editing, data: { ...editing.data, category_id: e.target.value } })}
-                    >
-                        {categories.map((c) => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                    </select>
-                </td>
-                <td className="px-2 py-2">
-                    <div className="flex gap-1">
-                        <input
-                            type="number"
-                            step="0.5"
-                            className="w-16 rounded border-gray-300 text-xs"
-                            value={editing.data.default_points}
-                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, default_points: e.target.value } })}
-                            placeholder="Def"
-                        />
-                        <input
-                            type="number"
-                            step="0.5"
-                            className="w-16 rounded border-gray-300 text-xs"
-                            value={editing.data.max_points ?? ''}
-                            onChange={(e) => setEditing({ ...editing, data: { ...editing.data, max_points: e.target.value } })}
-                            placeholder="Max"
-                        />
-                    </div>
-                </td>
-                <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => saveEdit(`/admin/rules/${r.id}`)} className="text-xs text-green-700 font-medium">Save</button>
-                    <button type="button" onClick={cancelEdit} className="text-xs text-gray-500">Cancel</button>
-                </td>
-            </tr>
-        ) : (
-            <tr key={r.id}>
-                <td className="px-3 py-2 font-medium">{r.title}</td>
-                <td className="px-3 py-2 text-xs">{r.category_name}</td>
-                <td className="px-3 py-2 text-xs">
-                    {r.default_points} / {r.max_points ?? '∞'}
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
-                    <button type="button" onClick={() => startEdit('rule', r)} className="text-xs text-indigo-600 hover:underline">Edit</button>
-                    <button type="button" onClick={() => confirmDelete(`/admin/rules/${r.id}`, r.title)} className="text-xs text-red-600 hover:underline">Delete</button>
-                </td>
-            </tr>
-        )
-    )}
-</tbody>
+                                        {rules.map((r) =>
+                                            editing.type === "rule" &&
+                                            editing.id === r.id ? (
+                                                <tr
+                                                    key={r.id}
+                                                    className="bg-indigo-50/40"
+                                                >
+                                                    <td className="px-2 py-2 space-y-1">
+                                                        <input
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .title
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        title: e
+                                                                            .target
+                                                                            .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                            placeholder="Rule title"
+                                                        />
+                                                        <input
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .description ??
+                                                                ""
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        description:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                            placeholder="Description (optional)"
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <select
+                                                            className="w-full rounded border-gray-300 text-xs"
+                                                            value={
+                                                                editing.data
+                                                                    .category_id
+                                                            }
+                                                            onChange={(e) =>
+                                                                setEditing({
+                                                                    ...editing,
+                                                                    data: {
+                                                                        ...editing.data,
+                                                                        category_id:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                })
+                                                            }
+                                                        >
+                                                            {categories.map(
+                                                                (c) => (
+                                                                    <option
+                                                                        key={
+                                                                            c.id
+                                                                        }
+                                                                        value={
+                                                                            c.id
+                                                                        }
+                                                                    >
+                                                                        {c.name}
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                    </td>
+                                                    <td className="px-2 py-2">
+                                                        <div className="flex gap-1">
+                                                            <input
+                                                                type="number"
+                                                                step="0.5"
+                                                                className="w-16 rounded border-gray-300 text-xs"
+                                                                value={
+                                                                    editing.data
+                                                                        .default_points
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setEditing({
+                                                                        ...editing,
+                                                                        data: {
+                                                                            ...editing.data,
+                                                                            default_points:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    })
+                                                                }
+                                                                placeholder="Def"
+                                                            />
+                                                            <input
+                                                                type="number"
+                                                                step="0.5"
+                                                                className="w-16 rounded border-gray-300 text-xs"
+                                                                value={
+                                                                    editing.data
+                                                                        .max_points ??
+                                                                    ""
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setEditing({
+                                                                        ...editing,
+                                                                        data: {
+                                                                            ...editing.data,
+                                                                            max_points:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    })
+                                                                }
+                                                                placeholder="Max"
+                                                            />
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-2 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                saveEdit(
+                                                                    `/admin/rules/${r.id}`,
+                                                                )
+                                                            }
+                                                            className="text-xs text-green-700 font-medium"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={cancelEdit}
+                                                            className="text-xs text-gray-500"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                <tr key={r.id}>
+                                                    <td className="px-3 py-2 font-medium">
+                                                        {r.title}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-xs">
+                                                        {r.category_name}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-xs">
+                                                        {r.default_points} /{" "}
+                                                        {r.max_points ?? "∞"}
+                                                    </td>
+                                                    <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                startEdit(
+                                                                    "rule",
+                                                                    r,
+                                                                )
+                                                            }
+                                                            className="text-xs text-indigo-600 hover:underline"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                confirmDelete(
+                                                                    `/admin/rules/${r.id}`,
+                                                                    r.title,
+                                                                )
+                                                            }
+                                                            className="text-xs text-red-600 hover:underline"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
                                 </table>
                             </div>
                         </div>
