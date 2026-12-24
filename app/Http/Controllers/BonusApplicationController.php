@@ -15,20 +15,22 @@ class BonusApplicationController extends Controller
     {
         $user = $request->user();
         $availableTerms = ScoreCalculator::availableTerms();
+
         $term = $request->input('term') ?: ScoreCalculator::activeTerm();
 
         if ($term !== 'all' && !in_array($term, $availableTerms, true)) {
             $term = ScoreCalculator::activeTerm();
         }
+
         $search = trim((string) $request->input('search', ''));
-        $status = $request->input('status', '');
-        $categoryId = $request->input('category_id', '');
+        $status = trim((string) $request->input('status', ''));
+        $categoryId = trim((string) $request->input('category_id', ''));
 
         $applyFilters = function ($query) use ($term, $search, $status, $categoryId) {
             if ($term !== 'all') {
                 $query->where('academic_term', $term);
             }
-            if ($status !== '') {
+            if ($status !== '' && $status !== 'all') {
                 $query->where('status', $status);
             }
             if ($categoryId !== '') {
@@ -62,23 +64,37 @@ class BonusApplicationController extends Controller
 
         $reviewQueue = [];
         if ($user->role === 'class_rep') {
-            $reviewQueue = $applyFilters(
-                (clone $applicationsQuery)
-                    ->where('status', $status !== '' ? $status : 'pending_first_tier')
-                    ->whereHas('student', fn($q) => $q->where('class_id', $user->class_id))
-            )->latest()->get();
+            $reviewQuery = $applyFilters(
+                (clone $applicationsQuery)->whereHas('student', function ($q) use ($user) {
+                    $q->where('class_id', $user->class_id);
+                })
+            );
+
+            if ($status === '') {
+                $reviewQuery->where('status', 'pending_first_tier');
+            }
+
+            $reviewQueue = $reviewQuery->latest()->get();
         } elseif ($user->role === 'advisor') {
             $classIds = DB::table('advisor_classes')
                 ->where('advisor_id', $user->id)
                 ->pluck('class_id');
 
-            $reviewQueue = $applyFilters(
-                (clone $applicationsQuery)
-                    ->where('status', $status !== '' ? $status : 'pending_second_tier')
-                    ->whereHas('student', fn($q) => $q->whereIn('class_id', $classIds))
-            )->latest()->get();
+            $reviewQuery = $applyFilters(
+                (clone $applicationsQuery)->whereHas('student', function ($q) use ($classIds) {
+                    $q->whereIn('class_id', $classIds);
+                })
+            );
+
+            if ($status === '') {
+                $reviewQuery->where('status', 'pending_second_tier');
+            }
+
+            $reviewQueue = $reviewQuery->latest()->get();
         } elseif ($user->role === 'admin') {
-            $reviewQueue = $applyFilters(clone $applicationsQuery)->latest()->get();
+            $reviewQueue = $applyFilters(
+                clone $applicationsQuery
+            )->latest()->get();
         }
 
         $summaryTerm = $term === 'all'

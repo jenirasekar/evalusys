@@ -100,7 +100,6 @@ class ScoreRecordController extends Controller
                 'score' => $data['score'],
                 'recorded_by' => $request->user()->id,
                 'updated_at' => now(),
-                'created_at' => now(),
             ]
         );
 

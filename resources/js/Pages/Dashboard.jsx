@@ -1,6 +1,6 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, router, useForm, usePage, Link } from "@inertiajs/react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 const STATUS_BADGE = {
     approved: "bg-green-100 text-green-700",
@@ -34,6 +34,7 @@ function ReviewCard({ app, userRole }) {
                 : { decision, comment };
 
         setSubmitting(true);
+
         router.post(url, payload, {
             preserveScroll: true,
             onFinish: () => setSubmitting(false),
@@ -50,17 +51,20 @@ function ReviewCard({ app, userRole }) {
                         {app.category?.name ?? "—"} · Requested:{" "}
                         <strong>{app.requested_points} pts</strong>
                     </p>
+
                     {app.description && (
                         <p className="text-sm text-gray-700 mt-1">
                             {app.description}
                         </p>
                     )}
+
                     {app.first_tier_comment && (
                         <p className="text-xs text-indigo-700 mt-1">
                             Class Rep note: {app.first_tier_comment}
                         </p>
                     )}
                 </div>
+
                 <div className="text-right">
                     <span
                         className={`px-2 py-1 text-xs rounded-full font-medium ${
@@ -70,6 +74,7 @@ function ReviewCard({ app, userRole }) {
                     >
                         {app.status.replaceAll("_", " ")}
                     </span>
+
                     {app.attachments?.map((file) => (
                         <a
                             key={file.id}
@@ -84,7 +89,10 @@ function ReviewCard({ app, userRole }) {
                 </div>
             </div>
 
-            {(userRole === "class_rep" || userRole === "advisor") && (
+            {((userRole === "class_rep" &&
+                app.status === "pending_first_tier") ||
+                (userRole === "advisor" &&
+                    app.status === "pending_second_tier")) && (
                 <div className="flex flex-wrap items-end gap-3 pt-2 border-t">
                     {userRole === "advisor" && (
                         <div>
@@ -104,6 +112,7 @@ function ReviewCard({ app, userRole }) {
                             />
                         </div>
                     )}
+
                     <div className="flex-1 min-w-[200px]">
                         <label className="block text-xs text-gray-600 mb-1">
                             Review Comment
@@ -116,6 +125,7 @@ function ReviewCard({ app, userRole }) {
                             className="w-full rounded-md border-gray-300 text-sm"
                         />
                     </div>
+
                     <div className="flex gap-2">
                         <button
                             type="button"
@@ -125,6 +135,7 @@ function ReviewCard({ app, userRole }) {
                         >
                             Approve
                         </button>
+
                         <button
                             type="button"
                             disabled={submitting}
@@ -133,6 +144,7 @@ function ReviewCard({ app, userRole }) {
                         >
                             Return
                         </button>
+
                         <button
                             type="button"
                             disabled={submitting}
@@ -156,12 +168,11 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
         description: app.description ?? "",
         requested_points: app.requested_points ?? 2,
         attachment: null,
-        academic_term:
-            term === "all" ? (availableTerms[0] ?? "2026-2027-1") : term,
     });
 
     const handleResubmit = (e) => {
         e.preventDefault();
+
         post(`/applications/${app.id}/resubmit`, {
             forceFormData: true,
             preserveScroll: true,
@@ -178,6 +189,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                 <p className="text-sm font-semibold text-yellow-900">
                     Edit &amp; Resubmit: {app.title}
                 </p>
+
                 <button
                     type="button"
                     onClick={onCancel}
@@ -187,34 +199,12 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                 </button>
             </div>
 
-            <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Academic Term
-                </label>
-                <select
-                    value={data.academic_term}
-                    onChange={(e) => setData("academic_term", e.target.value)}
-                    className="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                    required
-                >
-                    {availableTerms.map((t) => (
-                        <option key={t} value={t}>
-                            {t}
-                        </option>
-                    ))}
-                </select>
-                {errors.academic_term && (
-                    <p className="text-xs text-red-600 mt-1">
-                        {errors.academic_term}
-                    </p>
-                )}
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Category
                     </label>
+
                     <select
                         value={data.category_id}
                         onChange={(e) => setData("category_id", e.target.value)}
@@ -233,6 +223,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Scoring Rule (optional)
                     </label>
+
                     <select
                         value={data.rule_id}
                         onChange={(e) => setData("rule_id", e.target.value)}
@@ -252,6 +243,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Title
                     </label>
+
                     <input
                         type="text"
                         value={data.title}
@@ -259,6 +251,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                         className="w-full rounded-md border-gray-300 text-sm"
                         required
                     />
+
                     {errors.title && (
                         <p className="text-xs text-red-600 mt-1">
                             {errors.title}
@@ -270,6 +263,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Requested Points
                     </label>
+
                     <input
                         type="number"
                         step="0.5"
@@ -288,6 +282,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Description
                     </label>
+
                     <textarea
                         rows={2}
                         value={data.description}
@@ -300,10 +295,11 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                     <label className="block text-xs font-medium text-gray-700 mb-1">
                         Add Updated Attachment (optional, max 5MB)
                     </label>
+
                     <input
                         type="file"
                         onChange={(e) =>
-                            setData("attachment", e.target.files[0])
+                            setData("attachment", e.target.files[0] ?? null)
                         }
                         className="block w-full text-sm text-gray-600"
                     />
@@ -336,32 +332,64 @@ export default function Dashboard({
 }) {
     const [searchText, setSearchText] = useState(filters.search ?? "");
 
+    const [filterValues, setFilterValues] = useState({
+        term: filters.term ?? term ?? "all",
+        search: filters.search ?? "",
+        status: filters.status ?? "",
+        category_id: filters.category_id ?? "",
+    });
+
     const searchTimer = useRef(null);
+    const [editingApp, setEditingApp] = useState(null);
+
+    const { flash } = usePage().props;
+
+    // Keep filter state synchronized with the latest server response.
+    useEffect(() => {
+        setFilterValues({
+            term: filters.term ?? term ?? "all",
+            search: filters.search ?? "",
+            status: filters.status ?? "",
+            category_id: filters.category_id ?? "",
+        });
+
+        setSearchText(filters.search ?? "");
+    }, [filters, term]);
+
+    useEffect(() => {
+        return () => clearTimeout(searchTimer.current);
+    }, []);
 
     const updateFilter = (next) => {
-        router.get(
-            "/dashboard",
-            {
-                term: filters.term ?? term,
-                search: searchText,
-                status: filters.status ?? "",
-                category_id: filters.category_id ?? "",
-                ...next,
-            },
-            { preserveState: true, replace: true },
-        );
+        clearTimeout(searchTimer.current);
+
+        const updatedFilters = {
+            ...filterValues,
+            ...next,
+        };
+
+        setFilterValues(updatedFilters);
+
+        if (next.search !== undefined) {
+            setSearchText(next.search);
+        }
+
+        router.get("/dashboard", updatedFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
     };
 
     const handleSearchChange = (value) => {
         setSearchText(value);
+
         clearTimeout(searchTimer.current);
+
         searchTimer.current = setTimeout(() => {
             updateFilter({ search: value });
-        }, 300);
+        }, 400);
     };
-
-    const { flash } = usePage().props;
-    const [editingApp, setEditingApp] = useState(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         category_id: categories[0]?.id ?? "",
@@ -370,16 +398,36 @@ export default function Dashboard({
         description: "",
         requested_points: 2,
         attachment: null,
-        academic_term:
-            term === "all" ? (availableTerms[0] ?? "2026-2027-1") : term,
+        academic_term: term === "all" ? (availableTerms[0] ?? "") : term,
     });
 
     const handleSubmit = (e) => {
         e.preventDefault();
+
         post("/applications", {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => reset("title", "description", "attachment"),
+        });
+    };
+
+    const handleReset = () => {
+        clearTimeout(searchTimer.current);
+
+        const resetFilters = {
+            term: "all",
+            search: "",
+            status: "",
+            category_id: "",
+        };
+
+        setSearchText("");
+        setFilterValues(resetFilters);
+
+        router.get("/dashboard", resetFilters, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
         });
     };
 
@@ -440,17 +488,24 @@ export default function Dashboard({
         >
             <Head title="Dashboard" />
 
+            {/* FILTERS */}
             <div className="bg-white p-4 rounded-lg shadow-sm border flex flex-wrap items-center gap-2">
                 <input
                     type="text"
                     value={searchText}
                     onChange={(e) => handleSearchChange(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                            clearTimeout(searchTimer.current);
+                            updateFilter({ search: searchText });
+                        }
+                    }}
                     placeholder="Search title, student, or account no..."
                     className="flex-1 min-w-[200px] rounded-md border-gray-300 text-sm"
                 />
 
                 <select
-                    value={filters.term ?? term}
+                    value={filterValues.term}
                     onChange={(e) => updateFilter({ term: e.target.value })}
                     className="rounded-md border-gray-300 text-sm"
                 >
@@ -463,7 +518,7 @@ export default function Dashboard({
                 </select>
 
                 <select
-                    value={filters.category_id ?? ""}
+                    value={filterValues.category_id}
                     onChange={(e) =>
                         updateFilter({ category_id: e.target.value })
                     }
@@ -478,11 +533,11 @@ export default function Dashboard({
                 </select>
 
                 <select
-                    value={filters.status ?? ""}
+                    value={filterValues.status}
                     onChange={(e) => updateFilter({ status: e.target.value })}
                     className="rounded-md border-gray-300 text-sm"
                 >
-                    <option value="">All / Default Status</option>
+                    <option value="all">All / Default Status</option>
                     <option value="pending_first_tier">
                         Pending First Tier
                     </option>
@@ -504,14 +559,7 @@ export default function Dashboard({
 
                 <button
                     type="button"
-                    onClick={() => {
-                        setSearchText("");
-                        router.get(
-                            "/dashboard",
-                            {},
-                            { preserveState: true, replace: true },
-                        );
-                    }}
+                    onClick={handleReset}
                     className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-md"
                 >
                     Reset
@@ -526,7 +574,7 @@ export default function Dashboard({
                         </div>
                     )}
 
-                    {/* STUDENT & CLASS REP: Score Summary + Submit Form + My Applications */}
+                    {/* STUDENT & CLASS REP */}
                     {(userRole === "student" || userRole === "class_rep") && (
                         <>
                             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
@@ -540,6 +588,7 @@ export default function Dashboard({
                                         ).toFixed(2)}
                                     </p>
                                 </div>
+
                                 <div className="bg-white p-4 rounded-lg shadow-sm border">
                                     <p className="text-xs text-gray-500">
                                         Approved Bonus
@@ -551,6 +600,7 @@ export default function Dashboard({
                                         ).toFixed(2)}
                                     </p>
                                 </div>
+
                                 <div className="bg-white p-4 rounded-lg shadow-sm border">
                                     <p className="text-xs text-gray-500">
                                         Deductions
@@ -562,6 +612,7 @@ export default function Dashboard({
                                         ).toFixed(2)}
                                     </p>
                                 </div>
+
                                 <div className="bg-white p-4 rounded-lg shadow-sm border">
                                     <p className="text-xs text-gray-500">
                                         Final Score
@@ -572,6 +623,7 @@ export default function Dashboard({
                                         ).toFixed(2)}
                                     </p>
                                 </div>
+
                                 <div className="bg-white p-4 rounded-lg shadow-sm border">
                                     <p className="text-xs text-gray-500">
                                         Class Rank
@@ -582,10 +634,12 @@ export default function Dashboard({
                                 </div>
                             </div>
 
+                            {/* SUBMIT APPLICATION */}
                             <div className="bg-white p-6 rounded-lg shadow-sm border">
                                 <h3 className="text-lg font-semibold text-gray-800 mb-4">
                                     Submit Bonus Application
                                 </h3>
+
                                 <form
                                     onSubmit={handleSubmit}
                                     className="grid grid-cols-1 md:grid-cols-2 gap-4"
@@ -594,6 +648,7 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Category
                                         </label>
+
                                         <select
                                             value={data.category_id}
                                             onChange={(e) =>
@@ -614,6 +669,7 @@ export default function Dashboard({
                                                 </option>
                                             ))}
                                         </select>
+
                                         {errors.category_id && (
                                             <p className="text-xs text-red-600 mt-1">
                                                 {errors.category_id}
@@ -625,6 +681,7 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Scoring Rule (optional)
                                         </label>
+
                                         <select
                                             value={data.rule_id}
                                             onChange={(e) =>
@@ -654,6 +711,7 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Title
                                         </label>
+
                                         <input
                                             type="text"
                                             value={data.title}
@@ -664,6 +722,7 @@ export default function Dashboard({
                                             className="w-full rounded-md border-gray-300 shadow-sm text-sm"
                                             required
                                         />
+
                                         {errors.title && (
                                             <p className="text-xs text-red-600 mt-1">
                                                 {errors.title}
@@ -675,6 +734,7 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Requested Points
                                         </label>
+
                                         <input
                                             type="number"
                                             step="0.5"
@@ -690,6 +750,7 @@ export default function Dashboard({
                                             className="w-full rounded-md border-gray-300 shadow-sm text-sm"
                                             required
                                         />
+
                                         {errors.requested_points && (
                                             <p className="text-xs text-red-600 mt-1">
                                                 {errors.requested_points}
@@ -701,6 +762,7 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Description
                                         </label>
+
                                         <textarea
                                             rows={2}
                                             value={data.description}
@@ -719,16 +781,18 @@ export default function Dashboard({
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Supporting Attachment (max 5MB)
                                         </label>
+
                                         <input
                                             type="file"
                                             onChange={(e) =>
                                                 setData(
                                                     "attachment",
-                                                    e.target.files[0],
+                                                    e.target.files[0] ?? null,
                                                 )
                                             }
                                             className="block w-full text-sm text-gray-600"
                                         />
+
                                         {errors.attachment && (
                                             <p className="text-xs text-red-600 mt-1">
                                                 {errors.attachment}
@@ -750,10 +814,12 @@ export default function Dashboard({
                                 </form>
                             </div>
 
+                            {/* MY APPLICATIONS */}
                             <div className="bg-white p-6 rounded-lg shadow-sm border">
                                 <h3 className="text-lg font-semibold text-gray-800 mb-4">
                                     My Applications
                                 </h3>
+
                                 <div className="overflow-x-auto">
                                     <table className="min-w-full divide-y divide-gray-200 text-sm">
                                         <thead className="bg-gray-50">
@@ -781,6 +847,7 @@ export default function Dashboard({
                                                 </th>
                                             </tr>
                                         </thead>
+
                                         <tbody className="divide-y divide-gray-200">
                                             {myApplications.length === 0 ? (
                                                 <tr>
@@ -791,23 +858,6 @@ export default function Dashboard({
                                                         No applications
                                                         submitted yet.
                                                     </td>
-                                                    <td className="px-4 py-3">
-                                                        {app.status ===
-                                                            "returned" && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setEditingApp(
-                                                                        app,
-                                                                    )
-                                                                }
-                                                                className="px-2.5 py-1 bg-yellow-500 hover:bg-yellow-600 text-white text-xs font-medium rounded-md"
-                                                            >
-                                                                Edit &amp;
-                                                                Resubmit
-                                                            </button>
-                                                        )}
-                                                    </td>
                                                 </tr>
                                             ) : (
                                                 myApplications.map((app) => (
@@ -815,10 +865,12 @@ export default function Dashboard({
                                                         <td className="px-4 py-3 font-medium text-gray-900">
                                                             {app.title}
                                                         </td>
+
                                                         <td className="px-4 py-3 text-gray-600">
                                                             {app.category
                                                                 ?.name ?? "—"}
                                                         </td>
+
                                                         <td className="px-4 py-3 text-gray-700">
                                                             {
                                                                 app.requested_points
@@ -827,6 +879,7 @@ export default function Dashboard({
                                                             {app.approved_points ??
                                                                 "—"}
                                                         </td>
+
                                                         <td className="px-4 py-3">
                                                             <span
                                                                 className={`px-2 py-1 text-xs rounded-full font-medium ${
@@ -843,6 +896,7 @@ export default function Dashboard({
                                                                 )}
                                                             </span>
                                                         </td>
+
                                                         <td className="px-4 py-3 text-xs text-gray-600 space-y-1">
                                                             {app.first_tier_comment && (
                                                                 <div>
@@ -854,6 +908,7 @@ export default function Dashboard({
                                                                     }
                                                                 </div>
                                                             )}
+
                                                             {app.second_tier_comment && (
                                                                 <div>
                                                                     <strong>
@@ -865,6 +920,7 @@ export default function Dashboard({
                                                                 </div>
                                                             )}
                                                         </td>
+
                                                         <td className="px-4 py-3">
                                                             {app.attachments?.map(
                                                                 (file) => (
@@ -884,6 +940,7 @@ export default function Dashboard({
                                                                 ),
                                                             )}
                                                         </td>
+
                                                         <td className="px-4 py-3">
                                                             {app.status ===
                                                                 "returned" && (
@@ -907,6 +964,7 @@ export default function Dashboard({
                                         </tbody>
                                     </table>
                                 </div>
+
                                 {editingApp && (
                                     <div className="mt-4">
                                         <ResubmitForm
@@ -921,7 +979,7 @@ export default function Dashboard({
                         </>
                     )}
 
-                    {/* CLASS REP, ADVISOR & ADMIN: Review Queue / Global Overview */}
+                    {/* REVIEW QUEUE */}
                     {(userRole === "class_rep" ||
                         userRole === "advisor" ||
                         userRole === "admin") && (
@@ -929,11 +987,11 @@ export default function Dashboard({
                             <h3 className="text-lg font-semibold text-gray-800 mb-4">
                                 {queueTitle}
                             </h3>
+
                             <div className="space-y-4">
                                 {reviewQueue.length === 0 ? (
                                     <p className="text-sm text-gray-500">
-                                        No applications awaiting review right
-                                        now.
+                                        No applications found for these filters.
                                     </p>
                                 ) : (
                                     reviewQueue.map((app) => (
