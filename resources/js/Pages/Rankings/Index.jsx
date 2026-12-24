@@ -10,7 +10,6 @@ export default function RankingsIndex({
     majors = [],
     filters = {},
     availableTerms = [],
-    filters = {},
 }) {
     const { flash } = usePage().props;
     const canExportAll = userRole === "advisor" || userRole === "admin";
@@ -35,7 +34,7 @@ export default function RankingsIndex({
     };
 
     const exportUrl = `/rankings/export?${new URLSearchParams(
-        Object.entries({ term, ...filters }).filter(([, v]) => v),
+        Object.entries({ ...filters, term }).filter(([, v]) => v),
     ).toString()}`;
 
     return (
@@ -133,10 +132,10 @@ export default function RankingsIndex({
                                     Recalculate All
                                 </button>
                                 <a
-                                    href={`/rankings/export/student/${row.student_id}?term=${encodeURIComponent(term)}`}
-                                    className="text-xs text-indigo-600 hover:underline font-medium"
+                                    href={exportUrl}
+                                    className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-md"
                                 >
-                                    Excel
+                                    Export Excel
                                 </a>
                             </div>
                         )}
@@ -231,7 +230,7 @@ export default function RankingsIndex({
                                             <td className="px-4 py-3 text-right">
                                                 {canExportAll && (
                                                     <a
-                                                        href={`/rankings/export/student/${row.student_id}`}
+                                                        href={`/rankings/export/student/${row.student_id}?term=${encodeURIComponent(term)}`}
                                                         className="text-xs text-indigo-600 hover:underline font-medium"
                                                     >
                                                         Excel
