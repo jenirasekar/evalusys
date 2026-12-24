@@ -1,6 +1,6 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, router, useForm, usePage, Link } from "@inertiajs/react";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 const STATUS_BADGE = {
     approved: "bg-green-100 text-green-700",
@@ -15,22 +15,6 @@ const ROLE_BADGE = {
     advisor: "bg-blue-100 text-blue-700",
     class_rep: "bg-green-100 text-green-700",
     student: "bg-gray-100 text-gray-700",
-};
-
-const [searchText, setSearchText] = useState(filters.search ?? "");
-
-const updateFilter = (next) => {
-    router.get(
-        "/dashboard",
-        {
-            term: filters.term ?? term,
-            search: searchText,
-            status: filters.status ?? "",
-            category_id: filters.category_id ?? "",
-            ...next,
-        },
-        { preserveState: true, replace: true },
-    );
 };
 
 function ReviewCard({ app, userRole }) {
@@ -350,6 +334,32 @@ export default function Dashboard({
     availableTerms = [],
     filters = {},
 }) {
+    const [searchText, setSearchText] = useState(filters.search ?? "");
+
+    const searchTimer = useRef(null);
+
+    const updateFilter = (next) => {
+        router.get(
+            "/dashboard",
+            {
+                term: filters.term ?? term,
+                search: searchText,
+                status: filters.status ?? "",
+                category_id: filters.category_id ?? "",
+                ...next,
+            },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const handleSearchChange = (value) => {
+        setSearchText(value);
+        clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            updateFilter({ search: value });
+        }, 300);
+    };
+
     const { flash } = usePage().props;
     const [editingApp, setEditingApp] = useState(null);
 
@@ -434,11 +444,7 @@ export default function Dashboard({
                 <input
                     type="text"
                     value={searchText}
-                    onChange={(e) => setSearchText(e.target.value)}
-                    onKeyDown={(e) =>
-                        e.key === "Enter" &&
-                        updateFilter({ search: searchText })
-                    }
+                    onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Search title, student, or account no..."
                     className="flex-1 min-w-[200px] rounded-md border-gray-300 text-sm"
                 />

@@ -1,6 +1,6 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, Link, router, usePage } from "@inertiajs/react";
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 export default function RankingsIndex({
     term,
@@ -15,6 +15,16 @@ export default function RankingsIndex({
     const { flash } = usePage().props;
     const canExportAll = userRole === "advisor" || userRole === "admin";
     const [searchText, setSearchText] = useState(filters.search ?? "");
+
+    const searchTimer = useRef(null);
+
+    const handleSearchChange = (value) => {
+        setSearchText(value);
+        clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            applyFilter("search", value);
+        }, 300);
+    };
 
     const applyFilter = (key, value) => {
         router.get(
@@ -59,11 +69,7 @@ export default function RankingsIndex({
                         <input
                             type="text"
                             value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            onKeyDown={(e) =>
-                                e.key === "Enter" &&
-                                applyFilter("search", searchText)
-                            }
+                            onChange={(e) => handleSearchChange(e.target.value)}
                             placeholder="Search student or account no..."
                             className="rounded-md border-gray-300 text-sm"
                         />
