@@ -81,4 +81,23 @@ class ScoreCalculator
             self::recalculate((int) $studentId, $term);
         }
     }
+
+    public static function availableTerms(): array
+    {
+        $terms = collect([
+            DB::table('bonus_applications')->distinct()->pluck('academic_term'),
+            DB::table('base_scores')->distinct()->pluck('academic_term'),
+            DB::table('disciplinary_deductions')->distinct()->pluck('academic_term'),
+            DB::table('eval_summaries')->distinct()->pluck('academic_term'),
+            collect(['2026-2027-1', '2026-2027-2']),
+        ])
+            ->flatten()
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
+        return $terms;
+    }
 }

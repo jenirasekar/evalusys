@@ -46,13 +46,21 @@ class RankingController extends Controller
         if ($request->filled('major_id')) {
             $query->where('classes.major_id', $request->integer('major_id'));
         }
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search) {
+                $q->where('users.name', 'ilike', "%{$search}%")
+                    ->orWhere('users.account_no', 'ilike', "%{$search}%");
+            });
+        }
 
         return $query->orderByDesc('eval_summaries.final_score');
     }
 
     public function index(Request $request)
     {
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
         $user = $request->user();
 
         $rankings = $this->scopedQuery($request, $term)->get();
@@ -63,13 +71,16 @@ class RankingController extends Controller
             'rankings' => $rankings,
             'classes' => DB::table('classes')->orderBy('name')->get(),
             'majors' => DB::table('majors')->orderBy('code')->get(),
-            'filters' => $request->only('class_id', 'major_id'),
+            'filters' => $request->only('term', 'class_id', 'major_id', 'search'),
+            'availableTerms' => $availableTerms,
         ]);
     }
 
     public function recalculate(Request $request)
     {
         $user = $request->user();
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
 
         abort_unless(
             in_array($user->role, ['advisor', 'admin']),
@@ -139,7 +150,8 @@ class RankingController extends Controller
         $user = $request->user();
         abort_unless(in_array($user->role, ['advisor', 'admin']) || $user->id === $studentId, 403);
 
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
         $student = DB::table('users')
             ->leftJoin('classes', 'classes.id', '=', 'users.class_id')
             ->where('users.id', $studentId)

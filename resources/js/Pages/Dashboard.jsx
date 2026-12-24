@@ -17,6 +17,22 @@ const ROLE_BADGE = {
     student: "bg-gray-100 text-gray-700",
 };
 
+const [searchText, setSearchText] = useState(filters.search ?? "");
+
+const updateFilter = (next) => {
+    router.get(
+        "/dashboard",
+        {
+            term: filters.term ?? term,
+            search: searchText,
+            status: filters.status ?? "",
+            category_id: filters.category_id ?? "",
+            ...next,
+        },
+        { preserveState: true, replace: true },
+    );
+};
+
 function ReviewCard({ app, userRole }) {
     const [comment, setComment] = useState("");
     const [approvedPoints, setApprovedPoints] = useState(app.requested_points);
@@ -156,6 +172,8 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
         description: app.description ?? "",
         requested_points: app.requested_points ?? 2,
         attachment: null,
+        academic_term:
+            term === "all" ? (availableTerms[0] ?? "2026-2027-1") : term,
     });
 
     const handleResubmit = (e) => {
@@ -183,6 +201,29 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                 >
                     Cancel
                 </button>
+            </div>
+
+            <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Academic Term
+                </label>
+                <select
+                    value={data.academic_term}
+                    onChange={(e) => setData("academic_term", e.target.value)}
+                    className="w-full rounded-md border-gray-300 shadow-sm text-sm"
+                    required
+                >
+                    {availableTerms.map((t) => (
+                        <option key={t} value={t}>
+                            {t}
+                        </option>
+                    ))}
+                </select>
+                {errors.academic_term && (
+                    <p className="text-xs text-red-600 mt-1">
+                        {errors.academic_term}
+                    </p>
+                )}
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -306,6 +347,8 @@ export default function Dashboard({
     myApplications = [],
     reviewQueue = [],
     summary = null,
+    availableTerms = [],
+    filters = {},
 }) {
     const { flash } = usePage().props;
     const [editingApp, setEditingApp] = useState(null);
@@ -317,6 +360,8 @@ export default function Dashboard({
         description: "",
         requested_points: 2,
         attachment: null,
+        academic_term:
+            term === "all" ? (availableTerms[0] ?? "2026-2027-1") : term,
     });
 
     const handleSubmit = (e) => {
@@ -384,6 +429,88 @@ export default function Dashboard({
             }
         >
             <Head title="Dashboard" />
+
+            <div className="bg-white p-4 rounded-lg shadow-sm border flex flex-wrap items-center gap-2">
+                <input
+                    type="text"
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    onKeyDown={(e) =>
+                        e.key === "Enter" &&
+                        updateFilter({ search: searchText })
+                    }
+                    placeholder="Search title, student, or account no..."
+                    className="flex-1 min-w-[200px] rounded-md border-gray-300 text-sm"
+                />
+
+                <select
+                    value={filters.term ?? term}
+                    onChange={(e) => updateFilter({ term: e.target.value })}
+                    className="rounded-md border-gray-300 text-sm"
+                >
+                    <option value="all">All Terms</option>
+                    {availableTerms.map((t) => (
+                        <option key={t} value={t}>
+                            {t}
+                        </option>
+                    ))}
+                </select>
+
+                <select
+                    value={filters.category_id ?? ""}
+                    onChange={(e) =>
+                        updateFilter({ category_id: e.target.value })
+                    }
+                    className="rounded-md border-gray-300 text-sm"
+                >
+                    <option value="">All Categories</option>
+                    {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                        </option>
+                    ))}
+                </select>
+
+                <select
+                    value={filters.status ?? ""}
+                    onChange={(e) => updateFilter({ status: e.target.value })}
+                    className="rounded-md border-gray-300 text-sm"
+                >
+                    <option value="">All / Default Status</option>
+                    <option value="pending_first_tier">
+                        Pending First Tier
+                    </option>
+                    <option value="pending_second_tier">
+                        Pending Second Tier
+                    </option>
+                    <option value="returned">Returned</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+
+                <button
+                    type="button"
+                    onClick={() => updateFilter({ search: searchText })}
+                    className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-md"
+                >
+                    Search
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => {
+                        setSearchText("");
+                        router.get(
+                            "/dashboard",
+                            {},
+                            { preserveState: true, replace: true },
+                        );
+                    }}
+                    className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-md"
+                >
+                    Reset
+                </button>
+            </div>
 
             <div className="py-8">
                 <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">

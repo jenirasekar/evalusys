@@ -26,7 +26,8 @@ class ScoreRecordController extends Controller
     public function index(Request $request)
     {
         $classIds = $this->allowedClassIds($request);
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
 
         $students = DB::table('users')
             ->leftJoin('classes', 'classes.id', '=', 'users.class_id')
@@ -72,6 +73,7 @@ class ScoreRecordController extends Controller
             'baseScores' => $baseScores,
             'deductions' => $deductions,
             'deductionCategories' => $deductionCategories,
+            'availableTerms' => $availableTerms,
         ]);
     }
 
@@ -86,7 +88,8 @@ class ScoreRecordController extends Controller
         $studentClassId = DB::table('users')->where('id', $data['student_id'])->value('class_id');
         abort_unless($classIds->contains($studentClassId), 403);
 
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
 
         DB::table('base_scores')->updateOrInsert(
             ['student_id' => $data['student_id'], 'academic_term' => $term],
@@ -117,7 +120,8 @@ class ScoreRecordController extends Controller
         $studentClassId = DB::table('users')->where('id', $data['student_id'])->value('class_id');
         abort_unless($classIds->contains($studentClassId), 403);
 
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
 
         DB::table('disciplinary_deductions')->insert([
             'student_id' => $data['student_id'],

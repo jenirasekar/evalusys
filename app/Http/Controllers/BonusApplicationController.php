@@ -14,48 +14,85 @@ class BonusApplicationController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $term = '2026-2027-1';
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $search = trim((string) $request->input('search', ''));
+        $status = $request->input('status', '');
+        $categoryId = $request->input('category_id', '');
 
-        $applicationsQuery = BonusApplication::with(['student:id,name,account_no,class_id', 'category:id,name', 'attachments']);
+        $applyFilters = function ($query) use ($term, $search, $status, $categoryId) {
+            if ($term !== 'all') {
+                $query->where('academic_term', $term);
+            }
+            if ($status !== '') {
+                $query->where('status', $status);
+            }
+            if ($categoryId !== '') {
+                $query->where('category_id', $categoryId);
+            }
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('title', 'ilike', "%{$search}%")
+                        ->orWhere('description', 'ilike', "%{$search}%")
+                        ->orWhereHas('student', function ($sq) use ($search) {
+                            $sq->where('name', 'ilike', "%{$search}%")
+                                ->orWhere('account_no', 'ilike', "%{$search}%");
+                        });
+                });
+            }
+            return $query;
+        };
 
+        $applicationsQuery = BonusApplication::with([
+            'student:id,name,account_no,class_id',
+            'category:id,name',
+            'attachments',
+        ]);
+
+        $myApplications = [];
         if (in_array($user->role, ['student', 'class_rep'])) {
-            $myApplications = (clone $applicationsQuery)
-                ->where('student_id', $user->id)
-                ->latest()
-                ->get();
-        } else {
-            $myApplications = [];
+            $myApplications = $applyFilters(
+                (clone $applicationsQuery)->where('student_id', $user->id)
+            )->latest()->get();
         }
 
         $reviewQueue = [];
         if ($user->role === 'class_rep') {
-            $reviewQueue = (clone $applicationsQuery)
-                ->where('status', 'pending_first_tier')
-                ->whereHas('student', fn($q) => $q->where('class_id', $user->class_id))
-                ->latest()
-                ->get();
+            $reviewQueue = $applyFilters(
+                (clone $applicationsQuery)
+                    ->where('status', $status !== '' ? $status : 'pending_first_tier')
+                    ->whereHas('student', fn($q) => $q->where('class_id', $user->class_id))
+            )->latest()->get();
         } elseif ($user->role === 'advisor') {
             $classIds = DB::table('advisor_classes')
                 ->where('advisor_id', $user->id)
                 ->pluck('class_id');
 
-            $reviewQueue = (clone $applicationsQuery)
-                ->where('status', 'pending_second_tier')
-                ->whereHas('student', fn($q) => $q->whereIn('class_id', $classIds))
-                ->latest()
-                ->get();
+            $reviewQueue = $applyFilters(
+                (clone $applicationsQuery)
+                    ->where('status', $status !== '' ? $status : 'pending_second_tier')
+                    ->whereHas('student', fn($q) => $q->whereIn('class_id', $classIds))
+            )->latest()->get();
         } elseif ($user->role === 'admin') {
-            $reviewQueue = (clone $applicationsQuery)->latest()->get();
+            $reviewQueue = $applyFilters(clone $applicationsQuery)->latest()->get();
         }
 
+        $summaryTerm = $term === 'all' ? ($availableTerms[0] ?? '2026-2027-1') : $term;
         $summary = DB::table('eval_summaries')
             ->where('student_id', $user->id)
-            ->where('academic_term', $term)
+            ->where('academic_term', $summaryTerm)
             ->first();
 
         return Inertia::render('Dashboard', [
             'userRole' => $user->role,
             'term' => $term,
+            'availableTerms' => $availableTerms,
+            'filters' => [
+                'term' => $term,
+                'search' => $search,
+                'status' => $status,
+                'category_id' => $categoryId,
+            ],
             'categories' => DB::table('eval_categories')->where('type', 'bonus')->get(),
             'rules' => DB::table('scoring_rules')->where('is_active', true)->get(),
             'myApplications' => $myApplications,
@@ -76,13 +113,14 @@ class BonusApplicationController extends Controller
             'description' => 'nullable|string',
             'requested_points' => 'required|numeric|min:0.5|max:50',
             'attachment' => 'nullable|file|max:5120',
+            'academic_term' => 'required|string|max:30',
         ]);
 
         $app = BonusApplication::create([
             'student_id' => $user->id,
             'category_id' => $data['category_id'],
             'rule_id' => $data['rule_id'] ?? null,
-            'academic_term' => '2026-2027-1',
+            'academic_term' => $data['academic_term'],
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'requested_points' => $data['requested_points'],
