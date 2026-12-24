@@ -54,7 +54,7 @@ class DatabaseSeeder extends Seeder
 
         $repId = DB::table('users')->insertGetId([
             'class_id' => $classId,
-            'account_no' => '2442710012L',
+            'account_no' => '2462710012L',
             'name' => 'Li Rep',
             'email' => 'rep@evalusys.test',
             'password' => Hash::make('password'),
