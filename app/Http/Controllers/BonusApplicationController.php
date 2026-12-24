@@ -15,7 +15,11 @@ class BonusApplicationController extends Controller
     {
         $user = $request->user();
         $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = $request->input('term') ?: ScoreCalculator::activeTerm();
+
+        if ($term !== 'all' && !in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
         $search = trim((string) $request->input('search', ''));
         $status = $request->input('status', '');
         $categoryId = $request->input('category_id', '');
@@ -77,7 +81,9 @@ class BonusApplicationController extends Controller
             $reviewQueue = $applyFilters(clone $applicationsQuery)->latest()->get();
         }
 
-        $summaryTerm = $term === 'all' ? ($availableTerms[0] ?? '2026-2027-1') : $term;
+        $summaryTerm = $term === 'all'
+            ? ScoreCalculator::activeTerm()
+            : $term;
         $summary = DB::table('eval_summaries')
             ->where('student_id', $user->id)
             ->where('academic_term', $summaryTerm)
@@ -113,14 +119,13 @@ class BonusApplicationController extends Controller
             'description' => 'nullable|string',
             'requested_points' => 'required|numeric|min:0.5|max:50',
             'attachment' => 'nullable|file|max:5120',
-            'academic_term' => 'required|string|max:30',
         ]);
 
         $app = BonusApplication::create([
             'student_id' => $user->id,
             'category_id' => $data['category_id'],
             'rule_id' => $data['rule_id'] ?? null,
-            'academic_term' => $data['academic_term'],
+            'academic_term' => ScoreCalculator::activeTerm(),
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'requested_points' => $data['requested_points'],

@@ -123,4 +123,6 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'academic_term' => env('ACADEMIC_TERM', '2026-2027-1'),
+
 ];

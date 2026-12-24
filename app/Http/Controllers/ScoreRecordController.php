@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\ScoreCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ScoreRecordController extends Controller
@@ -27,8 +28,11 @@ class ScoreRecordController extends Controller
     {
         $classIds = $this->allowedClassIds($request);
         $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = $request->input('term') ?: config('app.academic_term');
 
+        if (!in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
         $students = DB::table('users')
             ->leftJoin('classes', 'classes.id', '=', 'users.class_id')
             ->whereIn('users.role', ['student', 'class_rep'])
@@ -88,8 +92,7 @@ class ScoreRecordController extends Controller
         $studentClassId = DB::table('users')->where('id', $data['student_id'])->value('class_id');
         abort_unless($classIds->contains($studentClassId), 403);
 
-        $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = ScoreCalculator::activeTerm();
 
         DB::table('base_scores')->updateOrInsert(
             ['student_id' => $data['student_id'], 'academic_term' => $term],
@@ -111,7 +114,12 @@ class ScoreRecordController extends Controller
         $classIds = $this->allowedClassIds($request);
         $data = $request->validate([
             'student_id' => 'required|exists:users,id',
-            'category_id' => 'required|exists:eval_categories,id',
+            'category_id' => [
+                'required',
+                Rule::exists('eval_categories', 'id')
+                    ->where('type', 'deduction')
+                    ->where('is_active', true),
+            ],
             'reason' => 'required|string|max:500',
             'deduction_points' => 'required|numeric|min:0.5|max:100',
             'incident_date' => 'nullable|date',
@@ -120,8 +128,7 @@ class ScoreRecordController extends Controller
         $studentClassId = DB::table('users')->where('id', $data['student_id'])->value('class_id');
         abort_unless($classIds->contains($studentClassId), 403);
 
-        $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = ScoreCalculator::activeTerm();
 
         DB::table('disciplinary_deductions')->insert([
             'student_id' => $data['student_id'],

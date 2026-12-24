@@ -60,7 +60,12 @@ class RankingController extends Controller
     public function index(Request $request)
     {
         $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = $request->input('term') ?: ScoreCalculator::activeTerm();
+
+        if (!in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
+
         $user = $request->user();
 
         $rankings = $this->scopedQuery($request, $term)->get();
@@ -80,8 +85,11 @@ class RankingController extends Controller
     {
         $user = $request->user();
         $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = $request->input('term') ?: ScoreCalculator::activeTerm();
 
+        if (!in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
         abort_unless(
             in_array($user->role, ['advisor', 'admin']),
             403
@@ -94,8 +102,7 @@ class RankingController extends Controller
             ->all()
             : null;
 
-        ScoreCalculator::recalculateAll('2026-2027-1', $classIds);
-
+        ScoreCalculator::recalculateAll($term, $classIds);
         return back()->with(
             'success',
             'All rankings recalculated successfully.'
@@ -105,7 +112,14 @@ class RankingController extends Controller
     public function exportClass(Request $request)
     {
         abort_unless(in_array($request->user()->role, ['advisor', 'admin']), 403);
-        $term = '2026-2027-1';
+
+        $availableTerms = ScoreCalculator::availableTerms();
+        $term = $request->input('term') ?: ScoreCalculator::activeTerm();
+
+        if (!in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
+
         $rows = $this->scopedQuery($request, $term)->get();
 
         $spreadsheet = new Spreadsheet();
@@ -151,7 +165,11 @@ class RankingController extends Controller
         abort_unless(in_array($user->role, ['advisor', 'admin']) || $user->id === $studentId, 403);
 
         $availableTerms = ScoreCalculator::availableTerms();
-        $term = $request->input('term', $availableTerms[0] ?? '2026-2027-1');
+        $term = $request->input('term') ?: ScoreCalculator::activeTerm();
+
+        if (!in_array($term, $availableTerms, true)) {
+            $term = ScoreCalculator::activeTerm();
+        }
         $student = DB::table('users')
             ->leftJoin('classes', 'classes.id', '=', 'users.class_id')
             ->where('users.id', $studentId)

@@ -541,17 +541,27 @@ export default function AdminIndex({
                                     >
                                         <input
                                             type="text"
-                                            placeholder="Account No (e.g. 2024003)"
-                                            value={userForm.data.account_no}
+                                            placeholder="Account No / Student ID"
+                                            value={
+                                                userForm.data.account_no ?? ""
+                                            }
                                             onChange={(e) =>
                                                 userForm.setData(
                                                     "account_no",
                                                     e.target.value,
                                                 )
                                             }
-                                            className="rounded-md border-gray-300 text-sm"
-                                            required
+                                            className={`w-full rounded-md text-sm ${
+                                                userForm.errors.account_no
+                                                    ? "border-red-500"
+                                                    : "border-gray-300"
+                                            }`}
                                         />
+                                        {userForm.errors.account_no && (
+                                            <p className="mt-1 text-xs text-red-600">
+                                                {userForm.errors.account_no}
+                                            </p>
+                                        )}
                                         <input
                                             type="text"
                                             placeholder="Full Name"
@@ -568,16 +578,24 @@ export default function AdminIndex({
                                         <input
                                             type="email"
                                             placeholder="Email"
-                                            value={userForm.data.email}
+                                            value={userForm.data.email ?? ""}
                                             onChange={(e) =>
                                                 userForm.setData(
                                                     "email",
                                                     e.target.value,
                                                 )
                                             }
-                                            className="rounded-md border-gray-300 text-sm"
-                                            required
+                                            className={`w-full rounded-md text-sm ${
+                                                userForm.errors.email
+                                                    ? "border-red-500"
+                                                    : "border-gray-300"
+                                            }`}
                                         />
+                                        {userForm.errors.email && (
+                                            <p className="mt-1 text-xs text-red-600">
+                                                {userForm.errors.email}
+                                            </p>
+                                        )}
                                         <input
                                             type="text"
                                             placeholder="Initial password"
@@ -977,10 +995,9 @@ export default function AdminIndex({
                                                                         ...editing,
                                                                         data: {
                                                                             ...editing.data,
-                                                                            weight:
-                                                                                e
-                                                                                    .target
-                                                                                    .value,
+                                                                            weight: e
+                                                                                .target
+                                                                                .value,
                                                                         },
                                                                     })
                                                                 }

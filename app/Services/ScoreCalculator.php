@@ -35,7 +35,6 @@ class ScoreCalculator
                 'final_score' => $finalScore,
                 'calculated_at' => now(),
                 'updated_at' => now(),
-                'created_at' => now(),
             ]
         );
 
@@ -84,12 +83,11 @@ class ScoreCalculator
 
     public static function availableTerms(): array
     {
-        $terms = collect([
+        return collect([
             DB::table('bonus_applications')->distinct()->pluck('academic_term'),
             DB::table('base_scores')->distinct()->pluck('academic_term'),
             DB::table('disciplinary_deductions')->distinct()->pluck('academic_term'),
             DB::table('eval_summaries')->distinct()->pluck('academic_term'),
-            collect(['2026-2027-1', '2026-2027-2']),
         ])
             ->flatten()
             ->filter()
@@ -97,7 +95,10 @@ class ScoreCalculator
             ->sortDesc()
             ->values()
             ->all();
+    }
 
-        return $terms;
+    public static function activeTerm(): string
+    {
+        return config('app.academic_term');
     }
 }

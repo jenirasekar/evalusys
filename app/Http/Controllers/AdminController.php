@@ -265,14 +265,20 @@ class AdminController extends Controller
     public function storeUser(Request $request)
     {
         $this->ensureAdmin($request);
-        $data = $request->validate([
-            'account_no' => 'required|string|max:50|unique:users,account_no',
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
-            'role' => 'required|in:student,class_rep,advisor,admin',
-            'class_id' => 'nullable|exists:classes,id',
-        ]);
+        $data = $request->validate(
+            [
+                'account_no' => 'required|string|max:50|unique:users,account_no',
+                'name' => 'required|string|max:255',
+                'email' => 'required|email|unique:users,email',
+                'password' => 'required|string|min:6',
+                'role' => 'required|in:student,class_rep,advisor,admin',
+                'class_id' => 'nullable|exists:classes,id',
+            ],
+            [
+                'account_no.unique' => 'The account number has already been taken.',
+                'email.unique' => 'The email address has already been taken.'
+            ]
+        );
 
         DB::table('users')->insert([
             'account_no' => $data['account_no'],
