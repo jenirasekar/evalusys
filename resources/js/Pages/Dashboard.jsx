@@ -329,6 +329,7 @@ export default function Dashboard({
     summary = null,
     availableTerms = [],
     filters = {},
+    bonusBreakdown = [],
 }) {
     const [searchText, setSearchText] = useState(filters.search ?? "");
 
@@ -631,6 +632,139 @@ export default function Dashboard({
                                     <p className="text-2xl font-bold text-gray-800">
                                         #{summary?.class_rank ?? "—"}
                                     </p>
+                                </div>
+                            </div>
+
+                            {/* BONUS POINTS BREAKDOWN */}
+                            <div className="bg-white p-6 rounded-lg shadow-sm border">
+                                <div className="mb-4">
+                                    <h3 className="text-lg font-semibold text-gray-800">
+                                        Bonus Points Breakdown
+                                    </h3>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                        Your approved bonus points after
+                                        applying category caps.
+                                    </p>
+                                </div>
+
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                        <thead className="bg-gray-50">
+                                            <tr>
+                                                <th className="px-4 py-3 text-left font-medium text-gray-600">
+                                                    Category
+                                                </th>
+                                                <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    Raw Points
+                                                </th>
+                                                <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    Category Cap
+                                                </th>
+                                                <th className="px-4 py-3 text-right font-medium text-gray-600">
+                                                    Counted Points
+                                                </th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody className="divide-y divide-gray-200">
+                                            {bonusBreakdown.length === 0 ? (
+                                                <tr>
+                                                    <td
+                                                        colSpan={4}
+                                                        className="px-4 py-5 text-center text-gray-500"
+                                                    >
+                                                        No approved bonus points
+                                                        for this term.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                bonusBreakdown.map(
+                                                    (category) => (
+                                                        <tr
+                                                            key={
+                                                                category.category_id
+                                                            }
+                                                        >
+                                                            <td className="px-4 py-3 font-medium text-gray-800">
+                                                                {
+                                                                    category.category_name
+                                                                }
+                                                            </td>
+
+                                                            <td className="px-4 py-3 text-right text-gray-700">
+                                                                {Number(
+                                                                    category.raw_points,
+                                                                ).toFixed(2)}
+                                                            </td>
+
+                                                            <td className="px-4 py-3 text-right text-gray-700">
+                                                                {category.max_points !==
+                                                                null
+                                                                    ? Number(
+                                                                          category.max_points,
+                                                                      ).toFixed(
+                                                                          2,
+                                                                      )
+                                                                    : "No cap"}
+                                                            </td>
+
+                                                            <td className="px-4 py-3 text-right font-semibold text-green-600">
+                                                                {Number(
+                                                                    category.counted_points,
+                                                                ).toFixed(2)}
+                                                            </td>
+                                                        </tr>
+                                                    ),
+                                                )
+                                            )}
+                                        </tbody>
+
+                                        {bonusBreakdown.length > 0 && (
+                                            <tfoot className="bg-gray-50 font-semibold">
+                                                <tr>
+                                                    <td className="px-4 py-3 text-gray-800">
+                                                        Total
+                                                    </td>
+
+                                                    <td className="px-4 py-3 text-right">
+                                                        {bonusBreakdown
+                                                            .reduce(
+                                                                (
+                                                                    sum,
+                                                                    category,
+                                                                ) =>
+                                                                    sum +
+                                                                    Number(
+                                                                        category.raw_points,
+                                                                    ),
+                                                                0,
+                                                            )
+                                                            .toFixed(2)}
+                                                    </td>
+
+                                                    <td className="px-4 py-3 text-right text-gray-500">
+                                                        —
+                                                    </td>
+
+                                                    <td className="px-4 py-3 text-right text-green-700">
+                                                        {bonusBreakdown
+                                                            .reduce(
+                                                                (
+                                                                    sum,
+                                                                    category,
+                                                                ) =>
+                                                                    sum +
+                                                                    Number(
+                                                                        category.counted_points,
+                                                                    ),
+                                                                0,
+                                                            )
+                                                            .toFixed(2)}
+                                                    </td>
+                                                </tr>
+                                            </tfoot>
+                                        )}
+                                    </table>
                                 </div>
                             </div>
 

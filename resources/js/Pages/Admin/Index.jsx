@@ -918,7 +918,7 @@ export default function AdminIndex({
                                                 Type
                                             </th>
                                             <th className="px-3 py-2 text-left text-xs text-gray-600">
-                                                Weight / Max
+                                                Weight / Category Cap
                                             </th>
                                         </tr>
                                     </thead>
@@ -1059,6 +1059,8 @@ export default function AdminIndex({
                                                     </td>
                                                     <td className="px-3 py-2 text-xs">
                                                         {c.weight}% /{" "}
+                                                        {c.max_points ??
+                                                            "No cap"}{" "}
                                                         {c.max_points ?? "∞"}
                                                     </td>
                                                     <td className="px-3 py-2 text-right whitespace-nowrap space-x-2">

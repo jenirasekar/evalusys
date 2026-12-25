@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ScoreCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -174,6 +175,7 @@ class AdminController extends Controller
     public function updateCategory(Request $request, int $id)
     {
         $this->ensureAdmin($request);
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:base,bonus,deduction',
@@ -181,15 +183,27 @@ class AdminController extends Controller
             'max_points' => 'nullable|numeric|min:0|max:200',
         ]);
 
-        DB::table('eval_categories')->where('id', $id)->update([
-            'name' => $data['name'],
-            'type' => $data['type'],
-            'weight' => $data['weight'],
-            'max_points' => $data['max_points'] ?? null,
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($data, $id) {
+            DB::table('eval_categories')
+                ->where('id', $id)
+                ->update([
+                    'name' => $data['name'],
+                    'type' => $data['type'],
+                    'weight' => $data['weight'],
+                    'max_points' => $data['max_points'] ?? null,
+                    'updated_at' => now(),
+                ]);
 
-        return back()->with('success', 'Evaluation category updated.');
+            // Recalculate all existing academic terms.
+            foreach (ScoreCalculator::availableTerms() as $term) {
+                ScoreCalculator::recalculateAll($term);
+            }
+        });
+
+        return back()->with(
+            'success',
+            'Evaluation category updated and student scores recalculated.'
+        );
     }
 
     public function deleteCategory(Request $request, int $id)

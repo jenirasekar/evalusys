@@ -8,26 +8,57 @@ class ScoreCalculator
 {
     public static function recalculate(int $studentId, string $term): void
     {
-        $baseScore = (float) DB::table('base_scores')
+        $baseScore = (float) (DB::table('base_scores')
             ->where('student_id', $studentId)
             ->where('academic_term', $term)
-            ->value('score') ?? 0;
+            ->value('score') ?? 0);
 
-        $totalBonus = (float) DB::table('bonus_applications')
-            ->where('student_id', $studentId)
-            ->where('academic_term', $term)
-            ->where('status', 'approved')
-            ->sum('approved_points');
+        // Get approved bonus points grouped by category.
+        $bonusByCategory = DB::table('bonus_applications')
+            ->join(
+                'eval_categories',
+                'eval_categories.id',
+                '=',
+                'bonus_applications.category_id'
+            )
+            ->where('bonus_applications.student_id', $studentId)
+            ->where('bonus_applications.academic_term', $term)
+            ->where('bonus_applications.status', 'approved')
+            ->where('eval_categories.type', 'bonus')
+            ->select(
+                'eval_categories.id',
+                'eval_categories.name',
+                'eval_categories.max_points',
+                DB::raw('SUM(bonus_applications.approved_points) as raw_points')
+            )
+            ->groupBy(
+                'eval_categories.id',
+                'eval_categories.name',
+                'eval_categories.max_points'
+            )
+            ->get();
+
+        // Apply each category's individual point cap.
+        $totalBonus = $bonusByCategory->sum(function ($category) {
+            $rawPoints = (float) $category->raw_points;
+
+            return $category->max_points !== null
+                ? min($rawPoints, (float) $category->max_points)
+                : $rawPoints;
+        });
 
         $totalDeduction = (float) DB::table('disciplinary_deductions')
             ->where('student_id', $studentId)
             ->where('academic_term', $term)
             ->sum('deduction_points');
 
-        $finalScore = $baseScore + $totalBonus - $totalDeduction;
+        $finalScore = min(100, $baseScore + $totalBonus - $totalDeduction);
 
         DB::table('eval_summaries')->updateOrInsert(
-            ['student_id' => $studentId, 'academic_term' => $term],
+            [
+                'student_id' => $studentId,
+                'academic_term' => $term,
+            ],
             [
                 'base_score' => $baseScore,
                 'total_bonus' => $totalBonus,

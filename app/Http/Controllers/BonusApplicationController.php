@@ -105,6 +105,45 @@ class BonusApplicationController extends Controller
             ->where('academic_term', $summaryTerm)
             ->first();
 
+        $bonusBreakdown = DB::table('bonus_applications')
+            ->join(
+                'eval_categories',
+                'eval_categories.id',
+                '=',
+                'bonus_applications.category_id'
+            )
+            ->where('bonus_applications.student_id', $user->id)
+            ->where('bonus_applications.academic_term', $summaryTerm)
+            ->where('bonus_applications.status', 'approved')
+            ->where('eval_categories.type', 'bonus')
+            ->select(
+                'eval_categories.id as category_id',
+                'eval_categories.name as category_name',
+                'eval_categories.max_points',
+                DB::raw('SUM(bonus_applications.approved_points) as raw_points')
+            )
+            ->groupBy(
+                'eval_categories.id',
+                'eval_categories.name',
+                'eval_categories.max_points'
+            )
+            ->orderBy('eval_categories.name')
+            ->get()
+            ->map(function ($category) {
+                $rawPoints = (float) $category->raw_points;
+
+                $cap = $category->max_points !== null
+                    ? (float) $category->max_points
+                    : null;
+
+                $category->raw_points = $rawPoints;
+                $category->counted_points = $cap !== null
+                    ? min($rawPoints, $cap)
+                    : $rawPoints;
+
+                return $category;
+            });
+
         return Inertia::render('Dashboard', [
             'userRole' => $user->role,
             'term' => $term,
@@ -120,6 +159,7 @@ class BonusApplicationController extends Controller
             'myApplications' => $myApplications,
             'reviewQueue' => $reviewQueue,
             'summary' => $summary,
+            'bonusBreakdown' => $bonusBreakdown,
         ]);
     }
 
