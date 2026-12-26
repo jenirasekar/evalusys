@@ -17,7 +17,7 @@ const ROLE_BADGE = {
     student: "bg-gray-100 text-gray-700",
 };
 
-function ReviewCard({ app, userRole }) {
+function ReviewCard({ app, userRole, categories = [] }) {
     const [comment, setComment] = useState("");
     const [approvedPoints, setApprovedPoints] = useState(app.requested_points);
     const [submitting, setSubmitting] = useState(false);
@@ -161,7 +161,7 @@ function ReviewCard({ app, userRole }) {
 }
 
 function ResubmitForm({ app, categories, rules, onCancel }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         category_id: app.category_id ?? categories[0]?.id ?? "",
         rule_id: app.rule_id ?? "",
         title: app.title ?? "",
@@ -169,6 +169,15 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
         requested_points: app.requested_points ?? 2,
         attachment: null,
     });
+
+    const selectedCategory = categories.find(
+        (category) => String(category.id) === String(data.category_id),
+    );
+
+    const exceedsCategoryCap =
+        selectedCategory?.max_points !== null &&
+        selectedCategory?.max_points !== undefined &&
+        Number(data.requested_points) > Number(selectedCategory.max_points);
 
     const handleResubmit = (e) => {
         e.preventDefault();
@@ -276,6 +285,22 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
                         className="w-full rounded-md border-gray-300 text-sm"
                         required
                     />
+                    {selectedCategory?.max_points != null && (
+                        <p className="text-xs text-gray-500 mt-1">
+                            Maximum allowed points:{" "}
+                            <strong>
+                                {Number(selectedCategory.max_points).toFixed(2)}
+                            </strong>
+                        </p>
+                    )}
+
+                    {exceedsCategoryCap && (
+                        <p className="text-xs text-red-600 mt-1">
+                            Requested points exceed the category limit! Maximum:{" "}
+                            {Number(selectedCategory.max_points).toFixed(2)}{" "}
+                            points.
+                        </p>
+                    )}
                 </div>
 
                 <div className="md:col-span-2">
@@ -309,7 +334,7 @@ function ResubmitForm({ app, categories, rules, onCancel }) {
             <div className="flex gap-2">
                 <button
                     type="submit"
-                    disabled={processing}
+                    disabled={processing || exceedsCategoryCap}
                     className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium rounded-md"
                 >
                     {processing ? "Resubmitting..." : "Resubmit for Review"}
@@ -401,6 +426,15 @@ export default function Dashboard({
         attachment: null,
         academic_term: term === "all" ? (availableTerms[0] ?? "") : term,
     });
+
+    const selectedCategory = categories.find(
+        (category) => String(category.id) === String(data.category_id),
+    );
+
+    const exceedsCategoryCap =
+        selectedCategory?.max_points !== null &&
+        selectedCategory?.max_points !== undefined &&
+        Number(data.requested_points) > Number(selectedCategory.max_points);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -885,6 +919,35 @@ export default function Dashboard({
                                             required
                                         />
 
+                                        {selectedCategory?.max_points !=
+                                            null && (
+                                            <p className="text-xs text-gray-500 mt-1">
+                                                Maximum allowed points for this
+                                                category:{" "}
+                                                <strong>
+                                                    {Number(
+                                                        selectedCategory.max_points,
+                                                    ).toFixed(2)}
+                                                </strong>
+                                            </p>
+                                        )}
+
+                                        {exceedsCategoryCap && (
+                                            <div className="mt-2 p-3 rounded-md bg-red-50 border border-red-200">
+                                                <p className="text-sm font-medium text-red-700">
+                                                    Requested points exceed the
+                                                    category limit!
+                                                </p>
+                                                <p className="text-xs text-red-600 mt-1">
+                                                    You can request up to{" "}
+                                                    {Number(
+                                                        selectedCategory.max_points,
+                                                    ).toFixed(2)}{" "}
+                                                    points for this category.
+                                                </p>
+                                            </div>
+                                        )}
+
                                         {errors.requested_points && (
                                             <p className="text-xs text-red-600 mt-1">
                                                 {errors.requested_points}
@@ -937,7 +1000,9 @@ export default function Dashboard({
                                     <div className="md:col-span-2">
                                         <button
                                             type="submit"
-                                            disabled={processing}
+                                            disabled={
+                                                processing || exceedsCategoryCap
+                                            }
                                             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-md"
                                         >
                                             {processing
@@ -971,7 +1036,7 @@ export default function Dashboard({
                                                     Status
                                                 </th>
                                                 <th className="px-4 py-2 text-left font-medium text-gray-600">
-                                                    Comments
+                                                    Review History
                                                 </th>
                                                 <th className="px-4 py-2 text-left font-medium text-gray-600">
                                                     Proof
@@ -1031,27 +1096,64 @@ export default function Dashboard({
                                                             </span>
                                                         </td>
 
-                                                        <td className="px-4 py-3 text-xs text-gray-600 space-y-1">
-                                                            {app.first_tier_comment && (
-                                                                <div>
-                                                                    <strong>
-                                                                        Rep:
-                                                                    </strong>{" "}
-                                                                    {
-                                                                        app.first_tier_comment
-                                                                    }
-                                                                </div>
-                                                            )}
+                                                        <td className="px-4 py-3 min-w-[260px]">
+                                                            {app.reviews
+                                                                ?.length > 0 ? (
+                                                                <div className="space-y-4">
+                                                                    {app.reviews.map(
+                                                                        (
+                                                                            review,
+                                                                        ) => (
+                                                                            <div
+                                                                                key={
+                                                                                    review.id
+                                                                                }
+                                                                                className="relative pl-4 border-l-2 border-indigo-200"
+                                                                            >
+                                                                                <div className="absolute w-2.5 h-2.5 bg-indigo-500 rounded-full -left-[6px] top-1" />
 
-                                                            {app.second_tier_comment && (
-                                                                <div>
-                                                                    <strong>
-                                                                        Advisor:
-                                                                    </strong>{" "}
-                                                                    {
-                                                                        app.second_tier_comment
-                                                                    }
+                                                                                <p className="text-xs font-semibold text-gray-800">
+                                                                                    {review
+                                                                                        .reviewer
+                                                                                        ?.name ??
+                                                                                        "Unknown reviewer"}
+                                                                                </p>
+
+                                                                                <p className="text-xs text-gray-500 capitalize">
+                                                                                    {review.reviewer_role.replaceAll(
+                                                                                        "_",
+                                                                                        " ",
+                                                                                    )}
+                                                                                    {
+                                                                                        " · "
+                                                                                    }
+                                                                                    {
+                                                                                        review.decision
+                                                                                    }
+                                                                                </p>
+
+                                                                                {review.comment && (
+                                                                                    <p className="text-xs text-gray-600 mt-1">
+                                                                                        {
+                                                                                            review.comment
+                                                                                        }
+                                                                                    </p>
+                                                                                )}
+
+                                                                                <p className="text-[11px] text-gray-400 mt-1">
+                                                                                    {new Date(
+                                                                                        review.reviewed_at,
+                                                                                    ).toLocaleString()}
+                                                                                </p>
+                                                                            </div>
+                                                                        ),
+                                                                    )}
                                                                 </div>
+                                                            ) : (
+                                                                <span className="text-xs text-gray-400">
+                                                                    No reviews
+                                                                    yet.
+                                                                </span>
                                                             )}
                                                         </td>
 
@@ -1133,6 +1235,7 @@ export default function Dashboard({
                                             key={app.id}
                                             app={app}
                                             userRole={userRole}
+                                            categories={categories}
                                         />
                                     ))
                                 )}

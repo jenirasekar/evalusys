@@ -53,6 +53,7 @@ class BonusApplicationController extends Controller
             'student:id,name,account_no,class_id',
             'category:id,name',
             'attachments',
+            'reviews'
         ]);
 
         $myApplications = [];
@@ -203,12 +204,18 @@ class BonusApplicationController extends Controller
         return back()->with('success', 'Application submitted for first-tier review.');
     }
 
+
     public function firstTierReview(Request $request, BonusApplication $application)
     {
         $user = $request->user();
+
         abort_unless($user->role === 'class_rep', 403);
         abort_unless($application->student->class_id === $user->class_id, 403);
-        abort_unless($application->status === 'pending_first_tier', 422, 'Application is not awaiting first-tier review.');
+        abort_unless(
+            $application->status === 'pending_first_tier',
+            422,
+            'Application is not awaiting first-tier review.'
+        );
 
         $data = $request->validate([
             'decision' => 'required|in:approve,return,reject',
@@ -221,26 +228,55 @@ class BonusApplicationController extends Controller
             'reject' => 'rejected',
         ];
 
-        $application->update([
-            'status' => $statusMap[$data['decision']],
-            'first_tier_reviewer_id' => $user->id,
-            'first_tier_comment' => $data['comment'] ?? null,
-            'first_tier_reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($application, $user, $data, $statusMap) {
+            $reviewedAt = now();
 
-        return back()->with('success', 'First-tier review recorded.');
+            // Update the application's current review status.
+            $application->update([
+                'status' => $statusMap[$data['decision']],
+                'first_tier_reviewer_id' => $user->id,
+                'first_tier_comment' => $data['comment'] ?? null,
+                'first_tier_reviewed_at' => $reviewedAt,
+            ]);
+
+            // Append a permanent review history record.
+            DB::table('application_reviews')->insert([
+                'application_id' => $application->id,
+                'reviewer_id' => $user->id,
+                'reviewer_role' => 'class_rep',
+                'decision' => $data['decision'],
+                'comment' => $data['comment'] ?? null,
+                'reviewed_at' => $reviewedAt,
+                'created_at' => $reviewedAt,
+                'updated_at' => $reviewedAt,
+            ]);
+        });
+
+        return back()->with('success', 'Application reviewed successfully.');
     }
+
+
 
     public function secondTierReview(Request $request, BonusApplication $application)
     {
         $user = $request->user();
+
         abort_unless($user->role === 'advisor', 403);
 
         $assignedClassIds = DB::table('advisor_classes')
             ->where('advisor_id', $user->id)
             ->pluck('class_id');
-        abort_unless($assignedClassIds->contains($application->student->class_id), 403);
-        abort_unless($application->status === 'pending_second_tier', 422, 'Application is not awaiting second-tier review.');
+
+        abort_unless(
+            $assignedClassIds->contains($application->student->class_id),
+            403
+        );
+
+        abort_unless(
+            $application->status === 'pending_second_tier',
+            422,
+            'Application is not awaiting second-tier review.'
+        );
 
         $data = $request->validate([
             'decision' => 'required|in:approve,return,reject',
@@ -254,17 +290,40 @@ class BonusApplicationController extends Controller
             'reject' => 'rejected',
         ];
 
-        $application->update([
-            'status' => $statusMap[$data['decision']],
-            'approved_points' => $data['decision'] === 'approve' ? $data['approved_points'] : null,
-            'second_tier_reviewer_id' => $user->id,
-            'second_tier_comment' => $data['comment'] ?? null,
-            'second_tier_reviewed_at' => now(),
-        ]);
+        DB::transaction(function () use ($application, $user, $data, $statusMap) {
+            $reviewedAt = now();
 
-        if ($data['decision'] === 'approve') {
-            ScoreCalculator::recalculate($application->student_id, $application->academic_term);
-        }
+            // Update the application's current status.
+            $application->update([
+                'status' => $statusMap[$data['decision']],
+                'approved_points' => $data['decision'] === 'approve'
+                    ? $data['approved_points']
+                    : null,
+                'second_tier_reviewer_id' => $user->id,
+                'second_tier_comment' => $data['comment'] ?? null,
+                'second_tier_reviewed_at' => $reviewedAt,
+            ]);
+
+            // Append the review history record.
+            DB::table('application_reviews')->insert([
+                'application_id' => $application->id,
+                'reviewer_id' => $user->id,
+                'reviewer_role' => 'advisor',
+                'decision' => $data['decision'],
+                'comment' => $data['comment'] ?? null,
+                'reviewed_at' => $reviewedAt,
+                'created_at' => $reviewedAt,
+                'updated_at' => $reviewedAt,
+            ]);
+
+            // Recalculate the student's score after approval.
+            if ($data['decision'] === 'approve') {
+                ScoreCalculator::recalculate(
+                    $application->student_id,
+                    $application->academic_term
+                );
+            }
+        });
 
         return back()->with('success', 'Second-tier review recorded.');
     }
